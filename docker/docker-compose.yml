@@ -1,0 +1,108 @@
+# HireStream infrastructure for local development.
+# One Postgres container per service (database-per-service) + a single Kafka broker.
+# Usage:  cp docker/.env.example docker/.env   (set your own password)
+#         docker compose -f docker/docker-compose.yml up -d
+
+name: hirestream
+
+x-postgres: &postgres
+  image: postgres:16
+  restart: unless-stopped
+  environment: &pg-env
+    POSTGRES_USER: ${DB_USERNAME}
+    POSTGRES_PASSWORD: ${DB_PASSWORD}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME}"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+  mem_limit: 256m
+  networks: [hirestream-net]
+
+services:
+
+  # ---------------- Databases (host port -> service) ----------------
+  user-db:
+    <<: *postgres
+    container_name: hirestream-user-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_user }
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [user-db-data:/var/lib/postgresql/data]
+
+  company-db:
+    <<: *postgres
+    container_name: hirestream-company-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_company }
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [company-db-data:/var/lib/postgresql/data]
+
+  job-db:
+    <<: *postgres
+    container_name: hirestream-job-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_job }
+    ports: ["127.0.0.1:5435:5432"]
+    volumes: [job-db-data:/var/lib/postgresql/data]
+
+  resume-db:
+    <<: *postgres
+    container_name: hirestream-resume-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_resume }
+    ports: ["127.0.0.1:5436:5432"]
+    volumes: [resume-db-data:/var/lib/postgresql/data]
+
+  application-db:
+    <<: *postgres
+    container_name: hirestream-application-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_application }
+    ports: ["127.0.0.1:5437:5432"]
+    volumes: [application-db-data:/var/lib/postgresql/data]
+
+  preference-db:
+    <<: *postgres
+    container_name: hirestream-preference-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_preference }
+    ports: ["127.0.0.1:5438:5432"]
+    volumes: [preference-db-data:/var/lib/postgresql/data]
+
+  # ---------------- Kafka (KRaft mode, no Zookeeper) ----------------
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: hirestream-kafka
+    restart: unless-stopped
+    ports: ["127.0.0.1:9092:9092"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      # EXTERNAL = apps running on my machine (localhost:9092)
+      # INTERNAL = apps running inside docker (kafka:29092)
+      KAFKA_LISTENERS: EXTERNAL://0.0.0.0:9092,INTERNAL://0.0.0.0:29092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: EXTERNAL://localhost:9092,INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: EXTERNAL:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+    networks: [hirestream-net]
+
+networks:
+  hirestream-net:
+    driver: bridge
+
+volumes:
+  user-db-data:
+  company-db-data:
+  job-db-data:
+  resume-db-data:
+  application-db-data:
+  preference-db-data:
+  kafka-data:
