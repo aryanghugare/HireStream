@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: api-gateway
+  config:
+    # Port, CORS origins etc. come from config-repo/api-gateway.yml via the config server.
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}

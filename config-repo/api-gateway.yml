@@ -1,0 +1,8 @@
+server:
+  # Not 5000: macOS AirPlay Receiver already listens on 5000.
+  port: 8080
+
+hirestream:
+  cors:
+    # Comma-separated. Add the deployed frontend URL later.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
