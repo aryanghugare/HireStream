@@ -9,6 +9,12 @@ eureka:
   instance:
     prefer-ip-address: true
 
+hirestream:
+  jwt:
+    # Shared by api-gateway (verifies) and user-service (signs). No default on purpose:
+    # a service needing it fails at startup if JWT_SECRET is not set. Min 32 bytes.
+    secret: ${JWT_SECRET}
+
 management:
   endpoints:
     web:
