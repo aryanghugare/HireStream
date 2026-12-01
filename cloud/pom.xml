@@ -16,5 +16,6 @@
 
     <!-- modules are added as they are built -->
     <modules>
+        <module>service-registry</module>
     </modules>
 </project>
