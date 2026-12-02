@@ -16,3 +16,8 @@ hirestream:
   jwt:
     # secret comes from the shared application.yml (JWT_SECRET)
     expiration: ${JWT_EXPIRATION:24h}
+
+  # First admin account, created on startup if it doesn't exist. Leave unset to skip.
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
