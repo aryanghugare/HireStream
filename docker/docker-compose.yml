@@ -21,47 +21,48 @@ x-postgres: &postgres
 
 services:
 
-  # ---------------- Databases (host port -> service) ----------------
+  # ---------------- Databases ----------------
+  # Host ports 5441-5446 (not 5432/5433, which a local Postgres install may already use).
   user-db:
     <<: *postgres
     container_name: hirestream-user-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_user }
-    ports: ["127.0.0.1:5433:5432"]
+    ports: ["127.0.0.1:5441:5432"]
     volumes: [user-db-data:/var/lib/postgresql/data]
 
   company-db:
     <<: *postgres
     container_name: hirestream-company-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_company }
-    ports: ["127.0.0.1:5434:5432"]
+    ports: ["127.0.0.1:5442:5432"]
     volumes: [company-db-data:/var/lib/postgresql/data]
 
   job-db:
     <<: *postgres
     container_name: hirestream-job-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_job }
-    ports: ["127.0.0.1:5435:5432"]
+    ports: ["127.0.0.1:5443:5432"]
     volumes: [job-db-data:/var/lib/postgresql/data]
 
   resume-db:
     <<: *postgres
     container_name: hirestream-resume-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_resume }
-    ports: ["127.0.0.1:5436:5432"]
+    ports: ["127.0.0.1:5444:5432"]
     volumes: [resume-db-data:/var/lib/postgresql/data]
 
   application-db:
     <<: *postgres
     container_name: hirestream-application-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_application }
-    ports: ["127.0.0.1:5437:5432"]
+    ports: ["127.0.0.1:5445:5432"]
     volumes: [application-db-data:/var/lib/postgresql/data]
 
   preference-db:
     <<: *postgres
     container_name: hirestream-preference-db
     environment: { <<: *pg-env, POSTGRES_DB: hirestream_preference }
-    ports: ["127.0.0.1:5438:5432"]
+    ports: ["127.0.0.1:5446:5432"]
     volumes: [preference-db-data:/var/lib/postgresql/data]
 
   # ---------------- Kafka (KRaft mode, no Zookeeper) ----------------
