@@ -11,3 +11,8 @@ spring:
       # Creates/updates tables from entities. Fine for now; switch to Flyway migrations later.
       ddl-auto: update
     open-in-view: false
+
+hirestream:
+  jwt:
+    # secret comes from the shared application.yml (JWT_SECRET)
+    expiration: ${JWT_EXPIRATION:24h}
