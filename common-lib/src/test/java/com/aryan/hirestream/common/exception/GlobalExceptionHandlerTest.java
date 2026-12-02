@@ -83,6 +83,20 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void unknownEndpointReturns404NotA500() throws Exception {
+        mvc.perform(get("/does-not-exist"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void wrongHttpMethodReturns405NotA500() throws Exception {
+        mvc.perform(post("/boom"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405));
+    }
+
+    @Test
     void unexpectedExceptionReturns500WithoutLeakingDetails() throws Exception {
         mvc.perform(get("/boom"))
                 .andExpect(status().isInternalServerError())

@@ -54,6 +54,12 @@ public class GlobalExceptionHandler {
     /** Anything unexpected: log the details, but never leak them to the client. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest req) {
+        // Spring MVC's own errors (no such endpoint 404, wrong method 405, wrong content type 415, ...)
+        // already know their status. Without this they would all become 500.
+        if (ex instanceof org.springframework.web.ErrorResponse springError) {
+            HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
+            return build(status, status.getReasonPhrase(), req, null);
+        }
         log.error("Unhandled exception on {} {}", req.getMethod(), req.getRequestURI(), ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong", req, null);
     }
