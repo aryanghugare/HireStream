@@ -16,5 +16,6 @@
 
     <!-- modules are added as they are built -->
     <modules>
+        <module>user-service</module>
     </modules>
 </project>

@@ -1,0 +1,13 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${USER_DB_PORT:5441}/hirestream_user
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Creates/updates tables from entities. Fine for now; switch to Flyway migrations later.
+      ddl-auto: update
+    open-in-view: false
