@@ -7,6 +7,7 @@ import com.aryan.hirestream.common.enums.JobStatus;
 import com.aryan.hirestream.common.enums.UserRole;
 import com.aryan.hirestream.common.security.RoleGuard;
 import com.aryan.hirestream.job.dto.JobRequest;
+import com.aryan.hirestream.job.dto.JobSearchCriteria;
 import com.aryan.hirestream.job.service.JobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -72,6 +73,14 @@ public class JobController {
     }
 
     // ---------- anyone logged in ----------
+
+    /** Search OPEN jobs. All filters optional; see JobSearchCriteria. */
+    @GetMapping
+    public ApiResponse<PageResponse<JobResponse>> search(@ModelAttribute JobSearchCriteria criteria,
+                                                         @RequestParam(defaultValue = "0") int page,
+                                                         @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.ok(jobService.search(criteria, page, size));
+    }
 
     @GetMapping("/{jobId}")
     public ApiResponse<JobResponse> get(@RequestHeader(UID) Long userId, @PathVariable Long jobId) {

@@ -9,6 +9,8 @@ import com.aryan.hirestream.common.exception.ForbiddenException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import com.aryan.hirestream.job.client.CompanyLookup;
 import com.aryan.hirestream.job.dto.JobRequest;
+import com.aryan.hirestream.job.dto.JobSearchCriteria;
+import com.aryan.hirestream.job.repository.JobSpecifications;
 import com.aryan.hirestream.job.entity.Job;
 import com.aryan.hirestream.job.entity.JobCategory;
 import com.aryan.hirestream.job.mapper.JobMapper;
@@ -105,6 +107,25 @@ public class JobService {
         Page<Job> jobs = jobRepository.findMine(employerId, status,
                 PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "createdAt")));
         return toPage(jobs);
+    }
+
+    /** Public job search: only OPEN jobs, newest first by default. */
+    @Transactional(readOnly = true)
+    public PageResponse<JobResponse> search(JobSearchCriteria criteria, int page, int size) {
+        Sort sort = criteria.sort() == JobSearchCriteria.SortBy.SALARY
+                ? Sort.by(Sort.Order.desc("maxSalary").nullsLast(), Sort.Order.desc("publishedAt"))
+                : Sort.by(Sort.Direction.DESC, "publishedAt");
+        return toPage(jobRepository.findAll(JobSpecifications.publicSearch(criteria), pageRequest(page, size, sort)));
+    }
+
+    /** Admin: every job in any status. */
+    @Transactional(readOnly = true)
+    public PageResponse<JobResponse> adminList(JobStatus status, int page, int size) {
+        return toPage(jobRepository.findAllByStatus(status, pageRequest(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))));
+    }
+
+    private static PageRequest pageRequest(int page, int size, Sort sort) {
+        return PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort);
     }
 
     /** OPEN jobs are visible to everyone; other statuses only to the employer who owns them. */
