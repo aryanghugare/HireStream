@@ -35,9 +35,25 @@ public class RouteConfig {
         return serviceRoute("auth", "user-service", Access.PUBLIC, path("/auth/**"));
     }
 
+    // Admin routes: each service owns its own /api/admin/<resource> endpoints. All need ROLE_ADMIN.
+
     @Bean
-    public RouterFunction<ServerResponse> adminRoutes() {
-        return serviceRoute("admin", "user-service", Access.ADMIN, path("/api/admin/**"));
+    public RouterFunction<ServerResponse> adminUserRoutes() {
+        return serviceRoute("admin-users", "user-service", Access.ADMIN, path("/api/admin/users/**"));
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> adminCompanyRoutes() {
+        return serviceRoute("admin-companies", "company-service", Access.ADMIN, path("/api/admin/companies/**"));
+    }
+
+    @Bean
+    public RouterFunction<ServerResponse> adminJobRoutes() {
+        return serviceRoute("admin-jobs", "job-service", Access.ADMIN,
+                path("/api/admin/jobs/**")
+                        .or(path("/api/admin/job-categories/**"))
+                        .or(path("/api/admin/job-skills/**"))
+                        .or(path("/api/admin/job-tags/**")));
     }
 
     @Bean

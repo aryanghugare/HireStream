@@ -6,3 +6,8 @@ hirestream:
   cors:
     # Comma-separated. Add the deployed frontend URL later.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+eureka:
+  client:
+    # Refresh the service list every 5s (default 30s) so newly started services are routable sooner.
+    registry-fetch-interval-seconds: 5
