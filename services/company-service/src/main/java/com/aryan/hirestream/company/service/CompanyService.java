@@ -6,6 +6,7 @@ import com.aryan.hirestream.common.enums.CompanyStatus;
 import com.aryan.hirestream.common.enums.IndustryType;
 import com.aryan.hirestream.common.exception.ConflictException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
+import com.aryan.hirestream.common.util.Slugs;
 import com.aryan.hirestream.company.dto.CompanyRequest;
 import com.aryan.hirestream.company.entity.Company;
 import com.aryan.hirestream.company.entity.SocialLink;
@@ -18,9 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.Normalizer;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 @Service
@@ -144,21 +143,8 @@ public class CompanyService {
         c.getSocialLinks().addAll(links);
     }
 
-    /** "Acme Labs, Inc." -> "acme-labs-inc"; adds -2, -3, ... if taken. */
     String uniqueSlug(String name) {
-        String base = slugify(name);
-        String slug = base;
-        int n = 2;
-        while (companyRepository.existsBySlug(slug)) {
-            slug = base + "-" + n++;
-        }
-        return slug;
-    }
-
-    static String slugify(String name) {
-        String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
-        String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
-        return slug.isEmpty() ? "company" : slug;
+        return Slugs.unique(name, "company", companyRepository::existsBySlug);
     }
 
     private static String blankToNull(String s) {

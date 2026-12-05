@@ -56,7 +56,7 @@ class CompanyServiceTest {
         when(repo.existsBySlug("acme")).thenReturn(true);
         when(repo.existsBySlug("acme-2")).thenReturn(true);
         assertThat(service.uniqueSlug("Acme")).isEqualTo("acme-3");
-        assertThat(CompanyService.slugify("Café Déjà Vu!!")).isEqualTo("cafe-deja-vu");
+        assertThat(com.aryan.hirestream.common.util.Slugs.slugify("Café Déjà Vu!!", "x")).isEqualTo("cafe-deja-vu");
     }
 
     @Test
