@@ -10,3 +10,8 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+
+spring.cloud.openfeign.client.config.default:
+  # Fail fast if company-service is slow, instead of hanging the request.
+  connect-timeout: 2000
+  read-timeout: 3000

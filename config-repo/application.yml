@@ -6,6 +6,9 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Refresh the service list every 5s (default 30s) so the gateway and Feign clients
+    # see newly started instances sooner.
+    registry-fetch-interval-seconds: 5
   instance:
     prefer-ip-address: true
 
