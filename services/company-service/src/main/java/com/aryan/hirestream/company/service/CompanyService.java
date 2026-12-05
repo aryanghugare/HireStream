@@ -74,6 +74,10 @@ public class CompanyService {
             company.setSlug(uniqueSlug(name));
         }
         apply(company, req);
+        // A rejected company that is edited goes back into the admin's verification queue.
+        if (company.getStatus() == CompanyStatus.REJECTED) {
+            company.setStatus(CompanyStatus.PENDING_VERIFICATION);
+        }
         return save(company);
     }
 
@@ -99,12 +103,12 @@ public class CompanyService {
                 CompanyMapper::toResponse);
     }
 
-    Company find(Long companyId) {
+    public Company find(Long companyId) {
         return companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id " + companyId));
     }
 
-    Company findByOwner(Long ownerId) {
+    public Company findByOwner(Long ownerId) {
         return companyRepository.findByOwnerId(ownerId)
                 .orElseThrow(() -> new ResourceNotFoundException("You have not created a company yet"));
     }

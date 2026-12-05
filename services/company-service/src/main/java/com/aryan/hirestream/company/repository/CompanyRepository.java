@@ -29,7 +29,7 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     /** Optional filters: null means "don't filter". keyword matches name or tagline. */
     @Query("""
             select c from Company c
-            where c.status = :status
+            where (:status is null or c.status = :status)
               and (:industry is null or c.industryType = :industry)
               and (:keyword is null
                    or lower(c.name) like lower(concat('%', cast(:keyword as string), '%'))
