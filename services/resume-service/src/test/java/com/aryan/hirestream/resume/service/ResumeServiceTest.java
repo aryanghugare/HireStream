@@ -5,6 +5,9 @@ import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import com.aryan.hirestream.resume.dto.ResumeRequests.ResumeRequest;
 import com.aryan.hirestream.resume.entity.Resume;
 import com.aryan.hirestream.resume.repository.EducationRepository;
+import com.aryan.hirestream.resume.repository.LanguageRepository;
+import com.aryan.hirestream.resume.repository.ProjectRepository;
+import com.aryan.hirestream.resume.repository.ResumeSkillRepository;
 import com.aryan.hirestream.resume.repository.ResumeRepository;
 import com.aryan.hirestream.resume.repository.WorkExperienceRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +31,8 @@ class ResumeServiceTest {
     @BeforeEach
     void setUp() {
         repo = mock(ResumeRepository.class);
-        service = new ResumeService(repo, mock(WorkExperienceRepository.class), mock(EducationRepository.class));
+        service = new ResumeService(repo, mock(WorkExperienceRepository.class), mock(EducationRepository.class),
+                mock(ProjectRepository.class), mock(ResumeSkillRepository.class), mock(LanguageRepository.class));
         when(repo.save(any(Resume.class))).thenAnswer(inv -> inv.getArgument(0));
         when(repo.saveAndFlush(any(Resume.class))).thenAnswer(inv -> inv.getArgument(0));
     }

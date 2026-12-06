@@ -3,8 +3,11 @@ package com.aryan.hirestream.resume.mapper;
 import com.aryan.hirestream.common.dto.ResumeResponse;
 import com.aryan.hirestream.resume.dto.ResumeSummary;
 import com.aryan.hirestream.resume.entity.Education;
+import com.aryan.hirestream.resume.entity.Language;
 import com.aryan.hirestream.resume.entity.PersonalInfo;
+import com.aryan.hirestream.resume.entity.Project;
 import com.aryan.hirestream.resume.entity.Resume;
+import com.aryan.hirestream.resume.entity.ResumeSkill;
 import com.aryan.hirestream.resume.entity.WorkExperience;
 
 import java.util.List;
@@ -39,11 +42,27 @@ public final class ResumeMapper {
                 e.getGrade(), e.getStartDate(), e.getEndDate(), e.isCurrent(), e.getDescription(), e.getDisplayOrder());
     }
 
+    public static ResumeResponse.Project toResponse(Project p) {
+        return new ResumeResponse.Project(p.getId(), p.getTitle(), p.getDescription(), p.getProjectUrl(),
+                p.getSourceCodeUrl(), p.getStartDate(), p.getEndDate(), List.copyOf(p.getTechnologies()), p.getDisplayOrder());
+    }
+
+    public static ResumeResponse.Skill toResponse(ResumeSkill s) {
+        return new ResumeResponse.Skill(s.getId(), s.getName(), s.getProficiency(), s.getYearsOfExperience());
+    }
+
+    public static ResumeResponse.Language toResponse(Language l) {
+        return new ResumeResponse.Language(l.getId(), l.getName(), l.getProficiency());
+    }
+
     public static ResumeResponse toResponse(Resume r, List<ResumeResponse.WorkExperience> work,
-                                            List<ResumeResponse.Education> educations) {
+                                            List<ResumeResponse.Education> educations,
+                                            List<ResumeResponse.Project> projects,
+                                            List<ResumeResponse.Skill> skills,
+                                            List<ResumeResponse.Language> languages) {
         return new ResumeResponse(r.getId(), r.getCandidateId(), r.getTitle(), r.getSummary(), r.getTemplate(),
                 r.getVisibility(), r.isDefault(), toResponse(r.getPersonalInfo()),
-                work, educations, List.of(), List.of(), List.of(),
+                work, educations, projects, skills, languages,
                 r.getCreatedAt(), r.getUpdatedAt());
     }
 }

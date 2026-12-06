@@ -12,6 +12,9 @@ import com.aryan.hirestream.resume.entity.PersonalInfo;
 import com.aryan.hirestream.resume.entity.Resume;
 import com.aryan.hirestream.resume.mapper.ResumeMapper;
 import com.aryan.hirestream.resume.repository.EducationRepository;
+import com.aryan.hirestream.resume.repository.LanguageRepository;
+import com.aryan.hirestream.resume.repository.ProjectRepository;
+import com.aryan.hirestream.resume.repository.ResumeSkillRepository;
 import com.aryan.hirestream.resume.repository.ResumeRepository;
 import com.aryan.hirestream.resume.repository.WorkExperienceRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,9 @@ public class ResumeService {
     private final ResumeRepository resumeRepository;
     private final WorkExperienceRepository workRepository;
     private final EducationRepository educationRepository;
+    private final ProjectRepository projectRepository;
+    private final ResumeSkillRepository skillRepository;
+    private final LanguageRepository languageRepository;
 
     @Transactional
     public ResumeResponse create(Long candidateId, ResumeRequest req) {
@@ -129,11 +135,14 @@ public class ResumeService {
     public ResumeResponse full(Resume r) {
         Long id = r.getId();
         if (id == null) {
-            return ResumeMapper.toResponse(r, List.of(), List.of());
+            return ResumeMapper.toResponse(r, List.of(), List.of(), List.of(), List.of(), List.of());
         }
         return ResumeMapper.toResponse(r,
                 workRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList(),
-                educationRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList());
+                educationRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList(),
+                projectRepository.findByResume_IdOrderByDisplayOrderAscIdAsc(id).stream().map(ResumeMapper::toResponse).toList(),
+                skillRepository.findByResume_IdOrderByIdAsc(id).stream().map(ResumeMapper::toResponse).toList(),
+                languageRepository.findByResume_IdOrderByIdAsc(id).stream().map(ResumeMapper::toResponse).toList());
     }
 
     private static void applyFields(Resume r, ResumeRequest req) {
