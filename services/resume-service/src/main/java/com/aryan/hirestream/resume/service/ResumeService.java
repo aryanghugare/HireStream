@@ -11,7 +11,9 @@ import com.aryan.hirestream.resume.dto.ResumeSummary;
 import com.aryan.hirestream.resume.entity.PersonalInfo;
 import com.aryan.hirestream.resume.entity.Resume;
 import com.aryan.hirestream.resume.mapper.ResumeMapper;
+import com.aryan.hirestream.resume.repository.EducationRepository;
 import com.aryan.hirestream.resume.repository.ResumeRepository;
+import com.aryan.hirestream.resume.repository.WorkExperienceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,8 @@ public class ResumeService {
     static final int MAX_RESUMES = 10;
 
     private final ResumeRepository resumeRepository;
+    private final WorkExperienceRepository workRepository;
+    private final EducationRepository educationRepository;
 
     @Transactional
     public ResumeResponse create(Long candidateId, ResumeRequest req) {
@@ -123,7 +127,13 @@ public class ResumeService {
 
     /** Resume + all its sections. */
     public ResumeResponse full(Resume r) {
-        return ResumeMapper.toResponse(r);
+        Long id = r.getId();
+        if (id == null) {
+            return ResumeMapper.toResponse(r, List.of(), List.of());
+        }
+        return ResumeMapper.toResponse(r,
+                workRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList(),
+                educationRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList());
     }
 
     private static void applyFields(Resume r, ResumeRequest req) {
