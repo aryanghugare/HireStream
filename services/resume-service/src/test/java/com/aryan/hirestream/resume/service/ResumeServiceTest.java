@@ -1,5 +1,6 @@
 package com.aryan.hirestream.resume.service;
 
+import com.aryan.hirestream.common.enums.ResumeVisibility;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import com.aryan.hirestream.resume.dto.ResumeRequests.ResumeRequest;
@@ -92,5 +93,35 @@ class ResumeServiceTest {
         assertThat(def.isActive()).isFalse();
         assertThat(def.isDefault()).isFalse();
         assertThat(other.isDefault()).isTrue();
+    }
+
+    @Test
+    void linkOnlyGetsTokenAndLeavingItRevokesTheLink() {
+        Resume r = resume(1, ME, true);
+        var shared = service.update(ME, 1L, new ResumeRequest("R", null, null, ResumeVisibility.LINK_ONLY));
+        assertThat(shared.shareToken()).isNotBlank();
+
+        service.update(ME, 1L, new ResumeRequest("R", null, null, ResumeVisibility.PRIVATE));
+        assertThat(r.getShareToken()).isNull();
+    }
+
+    @Test
+    void privateResumeIsNotVisibleToEmployers() {
+        Resume r = resume(1, ME, true);
+        r.setVisibility(ResumeVisibility.PRIVATE);
+        assertThatThrownBy(() -> service.viewPublic(1L)).isInstanceOf(ResourceNotFoundException.class);
+
+        r.setVisibility(ResumeVisibility.PUBLIC);
+        var seen = service.viewPublic(1L);
+        assertThat(seen.id()).isEqualTo(1L);
+        assertThat(seen.shareToken()).isNull();
+    }
+
+    @Test
+    void internalLookupChecksTheCandidateWhenGiven() {
+        resume(1, ME, true);
+        assertThat(service.internalGet(1L, ME).candidateId()).isEqualTo(ME);
+        assertThat(service.internalGet(1L, null).candidateId()).isEqualTo(ME);
+        assertThatThrownBy(() -> service.internalGet(1L, 99L)).isInstanceOf(ResourceNotFoundException.class);
     }
 }

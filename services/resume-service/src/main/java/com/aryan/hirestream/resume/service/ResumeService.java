@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -121,6 +122,48 @@ public class ResumeService {
         }
     }
 
+    // ---- other people's views (the reference stored visibility but never enforced it)
+
+    /** Employers and admins may view a PUBLIC resume. Anything else is a 404 (don't reveal that it exists). */
+    @Transactional(readOnly = true)
+    public ResumeResponse viewPublic(Long resumeId) {
+        Resume r = resumeRepository.findByIdAndActiveTrue(resumeId)
+                .filter(x -> x.getVisibility() == ResumeVisibility.PUBLIC)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found with id " + resumeId));
+        return full(r, false);
+    }
+
+    /** Any signed-in user holding the share link may view a LINK_ONLY resume. */
+    @Transactional(readOnly = true)
+    public ResumeResponse viewShared(String token) {
+        Resume r = resumeRepository.findByShareTokenAndActiveTrue(token)
+                .filter(x -> x.getVisibility() == ResumeVisibility.LINK_ONLY)
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
+        return full(r, false);
+    }
+
+    // ---- internal (service-to-service, never routed by the gateway)
+
+    /**
+     * Full resume for application-service / ai-service. When candidateId is given the resume must
+     * belong to that candidate (used when applying: "is this resume really yours?"). Replaces the
+     * reference's approach of calling the public API with a forged X-User-Id header.
+     */
+    @Transactional(readOnly = true)
+    public ResumeResponse internalGet(Long resumeId, Long candidateId) {
+        Resume r = resumeRepository.findByIdAndActiveTrue(resumeId)
+                .filter(x -> candidateId == null || x.getCandidateId().equals(candidateId))
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found with id " + resumeId));
+        return full(r, false);
+    }
+
+    @Transactional(readOnly = true)
+    public ResumeResponse internalDefault(Long candidateId) {
+        Resume r = resumeRepository.findByCandidateIdAndActiveTrueAndIsDefaultTrue(candidateId)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidate " + candidateId + " has no resume"));
+        return full(r, false);
+    }
+
     /** The candidate's active resume, or 404 (also 404 for someone else's resume: don't reveal it exists). */
     public Resume owned(Long candidateId, Long resumeId) {
         Resume r = resumeRepository.findByIdAndActiveTrue(resumeId)
@@ -131,13 +174,18 @@ public class ResumeService {
         return r;
     }
 
-    /** Resume + all its sections. */
+    /** Resume + all its sections, as its owner sees it (with the share token). */
     public ResumeResponse full(Resume r) {
+        return full(r, true);
+    }
+
+    /** Resume + all its sections; the share token only when forOwner. */
+    public ResumeResponse full(Resume r, boolean forOwner) {
         Long id = r.getId();
         if (id == null) {
-            return ResumeMapper.toResponse(r, List.of(), List.of(), List.of(), List.of(), List.of());
+            return ResumeMapper.toResponse(r, forOwner, List.of(), List.of(), List.of(), List.of(), List.of());
         }
-        return ResumeMapper.toResponse(r,
+        return ResumeMapper.toResponse(r, forOwner,
                 workRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList(),
                 educationRepository.findByResume_IdOrderByDisplayOrderAscStartDateDesc(id).stream().map(ResumeMapper::toResponse).toList(),
                 projectRepository.findByResume_IdOrderByDisplayOrderAscIdAsc(id).stream().map(ResumeMapper::toResponse).toList(),
@@ -150,5 +198,10 @@ public class ResumeService {
         r.setSummary(req.summary());
         r.setTemplate(req.template() == null ? ResumeTemplate.PROFESSIONAL : req.template());
         r.setVisibility(req.visibility() == null ? ResumeVisibility.PRIVATE : req.visibility());
+        if (r.getVisibility() != ResumeVisibility.LINK_ONLY) {
+            r.setShareToken(null);                       // leaving LINK_ONLY revokes the link
+        } else if (r.getShareToken() == null) {
+            r.setShareToken(UUID.randomUUID().toString());
+        }
     }
 }

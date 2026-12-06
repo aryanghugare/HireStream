@@ -47,6 +47,19 @@ public class ResumeController {
         return ApiResponse.ok(resumeService.get(userId, resumeId));
     }
 
+    /** Employers / admins viewing a candidate's PUBLIC resume. */
+    @GetMapping("/{resumeId}/public")
+    public ApiResponse<ResumeResponse> viewPublic(@RequestHeader(ROLE) String role, @PathVariable Long resumeId) {
+        RoleGuard.require(role, UserRole.ROLE_EMPLOYER, UserRole.ROLE_ADMIN);
+        return ApiResponse.ok(resumeService.viewPublic(resumeId));
+    }
+
+    /** Anyone signed in who has the share link of a LINK_ONLY resume. */
+    @GetMapping("/shared/{token}")
+    public ApiResponse<ResumeResponse> viewShared(@PathVariable String token) {
+        return ApiResponse.ok(resumeService.viewShared(token));
+    }
+
     @PutMapping("/{resumeId}")
     public ApiResponse<ResumeResponse> update(@RequestHeader(UID) Long userId, @RequestHeader(ROLE) String role,
                                               @PathVariable Long resumeId, @Valid @RequestBody ResumeRequest req) {

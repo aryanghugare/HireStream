@@ -20,6 +20,8 @@ public record ResumeResponse(
         String summary,
         ResumeTemplate template,
         ResumeVisibility visibility,
+        /** Only filled in for the owner; null in every other view. */
+        String shareToken,
         boolean isDefault,
         PersonalInfo personalInfo,
         List<WorkExperience> workExperiences,

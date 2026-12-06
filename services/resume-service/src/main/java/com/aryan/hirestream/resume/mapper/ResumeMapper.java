@@ -55,13 +55,13 @@ public final class ResumeMapper {
         return new ResumeResponse.Language(l.getId(), l.getName(), l.getProficiency());
     }
 
-    public static ResumeResponse toResponse(Resume r, List<ResumeResponse.WorkExperience> work,
+    public static ResumeResponse toResponse(Resume r, boolean forOwner, List<ResumeResponse.WorkExperience> work,
                                             List<ResumeResponse.Education> educations,
                                             List<ResumeResponse.Project> projects,
                                             List<ResumeResponse.Skill> skills,
                                             List<ResumeResponse.Language> languages) {
         return new ResumeResponse(r.getId(), r.getCandidateId(), r.getTitle(), r.getSummary(), r.getTemplate(),
-                r.getVisibility(), r.isDefault(), toResponse(r.getPersonalInfo()),
+                r.getVisibility(), forOwner ? r.getShareToken() : null, r.isDefault(), toResponse(r.getPersonalInfo()),
                 work, educations, projects, skills, languages,
                 r.getCreatedAt(), r.getUpdatedAt());
     }

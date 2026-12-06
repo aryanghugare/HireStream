@@ -15,4 +15,6 @@ public interface ResumeRepository extends JpaRepository<Resume, Long> {
     Optional<Resume> findByCandidateIdAndActiveTrueAndIsDefaultTrue(Long candidateId);
 
     Optional<Resume> findByIdAndActiveTrue(Long id);
+
+    Optional<Resume> findByShareTokenAndActiveTrue(String shareToken);
 }

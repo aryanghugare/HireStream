@@ -41,6 +41,10 @@ public class Resume {
     @Column(nullable = false)
     private ResumeVisibility visibility = ResumeVisibility.PRIVATE;
 
+    /** Random token for LINK_ONLY sharing; null for other visibilities (changing visibility revokes it). */
+    @Column(unique = true, length = 36)
+    private String shareToken;
+
     /** Exactly one active resume per candidate is the default (used when applying). */
     @Column(nullable = false)
     private boolean isDefault;
