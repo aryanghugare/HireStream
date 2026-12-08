@@ -144,6 +144,15 @@ public class JobService {
         return withCompany(find(jobId));
     }
 
+    /** For other services: many jobs (any status) with one company batch call. Unknown ids are skipped. */
+    @Transactional(readOnly = true)
+    public List<JobResponse> getAnyByIds(List<Long> jobIds) {
+        List<Job> jobs = jobRepository.findAllById(jobIds);
+        Map<Long, CompanyResponse> companies = companyLookup.byIds(
+                jobs.stream().map(Job::getCompanyId).distinct().toList());
+        return jobs.stream().map(j -> JobMapper.toResponse(j, companies.get(j.getCompanyId()))).toList();
+    }
+
     /** Maps a page of jobs with ONE batch call to company-service (not one call per job). */
     PageResponse<JobResponse> toPage(Page<Job> jobs) {
         Map<Long, CompanyResponse> companies = companyLookup.byIds(
