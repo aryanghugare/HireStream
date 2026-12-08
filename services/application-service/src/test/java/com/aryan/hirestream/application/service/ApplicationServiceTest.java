@@ -14,6 +14,9 @@ import com.aryan.hirestream.common.exception.ConflictException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.aryan.hirestream.common.event.ApplicationStatusChangedEvent;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Clock;
@@ -37,13 +40,15 @@ class ApplicationServiceTest {
 
     private ApplicationRepository repo;
     private RemoteLookups remote;
+    private ApplicationEventPublisher events;
     private ApplicationService service;
 
     @BeforeEach
     void setUp() {
         repo = mock(ApplicationRepository.class);
         remote = mock(RemoteLookups.class);
-        service = new ApplicationService(repo, remote, CLOCK);
+        events = mock(ApplicationEventPublisher.class);
+        service = new ApplicationService(repo, remote, CLOCK, events);
         when(repo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(remote.resumeOf(eq(ME), any())).thenReturn(resume());
@@ -134,7 +139,13 @@ class ApplicationServiceTest {
                 .isEqualTo(ApplicationStatus.WITHDRAWN);
         assertThat(a.getWithdrawnAt()).isNotNull();
 
+        var captor = ArgumentCaptor.forClass(ApplicationStatusChangedEvent.class);
+        verify(events).publishEvent(captor.capture());
+        assertThat(captor.getValue().oldStatus()).isEqualTo(ApplicationStatus.SHORTLISTED);
+        assertThat(captor.getValue().newStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
+
         existing(ME, ApplicationStatus.HIRED);
         assertThatThrownBy(() -> service.withdraw(ME, 1L, null)).isInstanceOf(BadRequestException.class);
+        verifyNoMoreInteractions(events);   // no event for a rejected change
     }
 }

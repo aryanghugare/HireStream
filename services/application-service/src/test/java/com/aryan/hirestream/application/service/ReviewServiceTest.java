@@ -9,7 +9,10 @@ import com.aryan.hirestream.application.repository.ApplicationRepository;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
+import com.aryan.hirestream.common.event.ApplicationStatusChangedEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -28,6 +31,7 @@ class ReviewServiceTest {
     private ApplicationRepository repo;
     private ApplicationNoteRepository noteRepo;
     private RemoteLookups remote;
+    private ApplicationEventPublisher events;
     private ReviewService service;
 
     @BeforeEach
@@ -35,7 +39,8 @@ class ReviewServiceTest {
         repo = mock(ApplicationRepository.class);
         noteRepo = mock(ApplicationNoteRepository.class);
         remote = mock(RemoteLookups.class);
-        service = new ReviewService(repo, noteRepo, remote, Clock.systemUTC());
+        events = mock(ApplicationEventPublisher.class);
+        service = new ReviewService(repo, noteRepo, remote, Clock.systemUTC(), events);
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(noteRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -84,6 +89,22 @@ class ReviewServiceTest {
         service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(SHORTLISTED, "  Great profile!  "));
         assertThat(a.getStatusMessage()).isEqualTo("Great profile!");
         assertThat(a.getStatusChangedAt()).isNotNull();
+
+        var captor = ArgumentCaptor.forClass(ApplicationStatusChangedEvent.class);
+        verify(events).publishEvent(captor.capture());
+        var e = captor.getValue();
+        assertThat(e.oldStatus()).isEqualTo(PENDING);
+        assertThat(e.newStatus()).isEqualTo(SHORTLISTED);
+        assertThat(e.message()).isEqualTo("Great profile!");
+        assertThat(e.eventId()).isNotBlank();
+    }
+
+    @Test
+    void rejectedChangePublishesNothing() {
+        app(EMPLOYER, HIRED);
+        assertThatThrownBy(() -> service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(REJECTED, null)))
+                .isInstanceOf(BadRequestException.class);
+        verifyNoInteractions(events);
     }
 
     @Test

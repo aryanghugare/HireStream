@@ -14,7 +14,9 @@ import com.aryan.hirestream.common.enums.JobStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ConflictException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
+import com.aryan.hirestream.application.event.StatusEvents;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -43,6 +45,7 @@ public class ApplicationService {
     private final ApplicationRepository repository;
     private final RemoteLookups remote;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     /**
      * Checks done here that the reference skipped: the job must be OPEN and its deadline not
@@ -107,11 +110,14 @@ public class ApplicationService {
             throw new BadRequestException("An application that is " + a.getStatus() + " cannot be withdrawn");
         }
         Instant now = Instant.now(clock);
+        ApplicationStatus from = a.getStatus();
         a.setStatus(ApplicationStatus.WITHDRAWN);
         a.setStatusChangedAt(now);
         a.setWithdrawnAt(now);
         a.setWithdrawnReason(req == null ? null : req.reason());
-        return ApplicationMapper.toResponse(repository.save(a));
+        Application saved = repository.save(a);
+        events.publishEvent(StatusEvents.of(saved, from, null));   // sent to Kafka after commit
+        return ApplicationMapper.toResponse(saved);
     }
 
     /** 404 for someone else's application (the reference let anyone read any application by id). */

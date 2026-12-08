@@ -15,3 +15,15 @@ spring.cloud.openfeign.client.config.default:
   # job-service / resume-service / user-service: fail fast instead of hanging the apply request
   connect-timeout: 2000
   read-timeout: 3000
+
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  producer:
+    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    acks: all                       # wait for the broker to store it
+    properties:
+      enable.idempotence: true      # retries never create duplicates in the log
+      request.timeout.ms: 10000     # one attempt
+      delivery.timeout.ms: 30000    # keep retrying for up to 30s, then report failure (must be >= linger.ms + request.timeout.ms)
+      max.block.ms: 5000            # don't block the request thread long if Kafka is down

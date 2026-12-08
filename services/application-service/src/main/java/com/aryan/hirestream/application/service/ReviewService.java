@@ -15,7 +15,9 @@ import com.aryan.hirestream.common.dto.ResumeResponse;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
+import com.aryan.hirestream.application.event.StatusEvents;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -55,6 +57,7 @@ public class ReviewService {
     private final ApplicationNoteRepository noteRepository;
     private final RemoteLookups remote;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public PageResponse<ApplicationResponse> received(Long employerId, Long jobId, ApplicationStatus status,
@@ -82,7 +85,9 @@ public class ReviewService {
         a.setStatus(req.status());
         a.setStatusChangedAt(Instant.now(clock));
         a.setStatusMessage(req.message() == null || req.message().isBlank() ? null : req.message().trim());
-        return ApplicationMapper.toEmployerResponse(repository.save(a));
+        Application saved = repository.save(a);
+        events.publishEvent(StatusEvents.of(saved, from, saved.getStatusMessage()));   // sent to Kafka after commit
+        return ApplicationMapper.toEmployerResponse(saved);
     }
 
     @Transactional
