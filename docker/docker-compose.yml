@@ -95,6 +95,14 @@ services:
       retries: 8
     networks: [hirestream-net]
 
+  # Fake SMTP server for local dev: catches every email, web inbox at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: hirestream-mailpit
+    restart: unless-stopped
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+    networks: [hirestream-net]
+
 networks:
   hirestream-net:
     driver: bridge

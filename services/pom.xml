@@ -21,5 +21,6 @@
         <module>job-service</module>
         <module>resume-service</module>
         <module>application-service</module>
+        <module>notification-service</module>
     </modules>
 </project>
