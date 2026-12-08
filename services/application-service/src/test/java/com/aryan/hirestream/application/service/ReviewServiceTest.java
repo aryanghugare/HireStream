@@ -1,0 +1,112 @@
+package com.aryan.hirestream.application.service;
+
+import com.aryan.hirestream.application.client.RemoteLookups;
+import com.aryan.hirestream.application.dto.ReviewRequests.NoteRequest;
+import com.aryan.hirestream.application.dto.ReviewRequests.StatusChangeRequest;
+import com.aryan.hirestream.application.entity.Application;
+import com.aryan.hirestream.application.repository.ApplicationNoteRepository;
+import com.aryan.hirestream.application.repository.ApplicationRepository;
+import com.aryan.hirestream.common.enums.ApplicationStatus;
+import com.aryan.hirestream.common.exception.BadRequestException;
+import com.aryan.hirestream.common.exception.ResourceNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.util.Optional;
+
+import static com.aryan.hirestream.common.enums.ApplicationStatus.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+class ReviewServiceTest {
+
+    private static final Long EMPLOYER = 2L;
+
+    private ApplicationRepository repo;
+    private ApplicationNoteRepository noteRepo;
+    private RemoteLookups remote;
+    private ReviewService service;
+
+    @BeforeEach
+    void setUp() {
+        repo = mock(ApplicationRepository.class);
+        noteRepo = mock(ApplicationNoteRepository.class);
+        remote = mock(RemoteLookups.class);
+        service = new ReviewService(repo, noteRepo, remote, Clock.systemUTC());
+        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(noteRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    private Application app(Long employer, ApplicationStatus status) {
+        Application a = new Application();
+        a.setId(1L);
+        a.setEmployerId(employer);
+        a.setCandidateId(7L);
+        a.setResumeId(3L);
+        a.setStatus(status);
+        when(repo.findById(1L)).thenReturn(Optional.of(a));
+        return a;
+    }
+
+    @Test
+    void followsTheHiringPipeline() {
+        app(EMPLOYER, PENDING);
+        for (ApplicationStatus next : new ApplicationStatus[]{REVIEWING, SHORTLISTED, INTERVIEW_SCHEDULED, HIRED}) {
+            assertThat(service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(next, null)).status()).isEqualTo(next);
+        }
+    }
+
+    @Test
+    void finalStatesCannotChange() {
+        app(EMPLOYER, HIRED);
+        assertThatThrownBy(() -> service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(REJECTED, null)))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("final");
+        app(EMPLOYER, WITHDRAWN);
+        assertThatThrownBy(() -> service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(REVIEWING, null)))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void employerCannotWithdrawOrSkipToHired() {
+        app(EMPLOYER, PENDING);
+        assertThatThrownBy(() -> service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(WITHDRAWN, null)))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(HIRED, null)))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void messageIsKeptForTheCandidate() {
+        Application a = app(EMPLOYER, PENDING);
+        service.changeStatus(EMPLOYER, 1L, new StatusChangeRequest(SHORTLISTED, "  Great profile!  "));
+        assertThat(a.getStatusMessage()).isEqualTo("Great profile!");
+        assertThat(a.getStatusChangedAt()).isNotNull();
+    }
+
+    @Test
+    void otherEmployerSeesNothing() {
+        app(99L, PENDING);
+        assertThatThrownBy(() -> service.get(EMPLOYER, 1L)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.addNote(EMPLOYER, 1L, new NoteRequest("x"))).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> service.resume(EMPLOYER, 1L)).isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(remote);
+    }
+
+    @Test
+    void resumeIsReadForTheApplicationsCandidate() {
+        app(EMPLOYER, PENDING);
+        service.resume(EMPLOYER, 1L);
+        verify(remote).resumeOf(7L, 3L);
+    }
+
+    @Test
+    void starToggles() {
+        Application a = app(EMPLOYER, PENDING);
+        assertThat(service.toggleStar(EMPLOYER, 1L).starred()).isTrue();
+        assertThat(service.toggleStar(EMPLOYER, 1L).starred()).isFalse();
+        assertThat(a.isStarred()).isFalse();
+    }
+}

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -77,6 +78,15 @@ public class Application {
     private ApplicationStatus status = ApplicationStatus.PENDING;
 
     private Instant statusChangedAt;
+
+    /** Optional message from the employer with the last status change (shown to the candidate). */
+    @Column(length = 1000)
+    private String statusMessage;
+
+    /** Employer's private bookmark. DB default so ddl-auto can add the column to a table that has rows. */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean starred;
 
     @Column(length = 500)
     private String withdrawnReason;

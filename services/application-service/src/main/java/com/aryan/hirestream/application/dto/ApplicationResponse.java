@@ -21,6 +21,9 @@ public record ApplicationResponse(
         LocalDate availableFrom,
         ApplicationStatus status,
         Instant statusChangedAt,
+        String statusMessage,
+        /** Employer-only; null in the candidate's view. */
+        Boolean starred,
         String withdrawnReason,
         Instant withdrawnAt,
         Instant appliedAt,
