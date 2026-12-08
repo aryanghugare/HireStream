@@ -1,0 +1,17 @@
+server:
+  port: 8085
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${APPLICATION_DB_PORT:5445}/hirestream_application
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+spring.cloud.openfeign.client.config.default:
+  # job-service / resume-service / user-service: fail fast instead of hanging the apply request
+  connect-timeout: 2000
+  read-timeout: 3000
