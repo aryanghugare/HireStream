@@ -38,4 +38,54 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Notification Service | Email notifications from Kafka events |
 
 ## Getting Started
-Setup instructions will be added as the services are built.
+
+### Prerequisites
+Java 21, Docker (for Postgres, Kafka and Mailpit). Maven comes with the repo (`./mvnw`).
+
+### 1. Configure secrets
+```bash
+cp docker/.env.example docker/.env   # then set your own DB password, JWT_SECRET (openssl rand -base64 48) and admin login
+```
+`docker/.env` is git-ignored. Configuration for every service lives in `config-repo/` and is served by the config server; secrets come only from environment variables.
+
+### 2. Start the infrastructure
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+### 3. Start the services
+Load the env vars into your shell, build once, then start each service in its own terminal (registry and config server first):
+```bash
+set -a; source docker/.env; set +a
+./mvnw -DskipTests install
+
+./mvnw -pl cloud/service-registry spring-boot:run
+./mvnw -pl cloud/config-server spring-boot:run
+./mvnw -pl cloud/api-gateway spring-boot:run
+./mvnw -pl services/user-service spring-boot:run      # and the same for any other service
+```
+All API calls go through the gateway at `http://localhost:8080` (`/auth/signup`, `/auth/login`, then `Authorization: Bearer <token>`).
+
+### Ports
+| Component | Port | Database (host port) |
+|---|---|---|
+| API Gateway | 8080 | — |
+| Service Registry (Eureka) | 8761 | — |
+| Config Server | 8888 | — |
+| User Service | 8081 | `hirestream_user` (5441) |
+| Company Service | 8082 | `hirestream_company` (5442) |
+| Job Service | 8083 | `hirestream_job` (5443) |
+| Resume Service | 8084 | `hirestream_resume` (5444) |
+| Application Service | 8085 | `hirestream_application` (5445) |
+| Preference Service | 8086 | `hirestream_preference` (5446) |
+| AI Service | 8087 | — |
+| Notification Service | 8088 | — |
+| Kafka | 9092 | — |
+| Mailpit (dev email inbox) | 8025 (web), 1025 (SMTP) | — |
+
+Service-to-service endpoints live under `/internal/**` and are never routed by the gateway.
+
+### Tests
+```bash
+./mvnw verify
+```

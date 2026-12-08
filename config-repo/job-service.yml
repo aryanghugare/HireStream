@@ -14,8 +14,3 @@ spring:
       hibernate:
         # Load skills/tags for a whole page of jobs in a few IN (...) queries, not 2 queries per job (N+1).
         default_batch_fetch_size: 50
-
-spring.cloud.openfeign.client.config.default:
-  # Fail fast if company-service is slow, instead of hanging the request.
-  connect-timeout: 2000
-  read-timeout: 3000

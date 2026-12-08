@@ -11,11 +11,6 @@ spring:
       ddl-auto: update
     open-in-view: false
 
-spring.cloud.openfeign.client.config.default:
-  # job-service / resume-service / user-service: fail fast instead of hanging the apply request
-  connect-timeout: 2000
-  read-timeout: 3000
-
 spring.kafka:
   bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
   producer:

@@ -18,6 +18,12 @@ hirestream:
     # a service needing it fails at startup if JWT_SECRET is not set. Min 32 bytes.
     secret: ${JWT_SECRET}
 
+# Feign (service-to-service calls): fail fast if the other service is slow, instead of
+# hanging the user's request. Services that need different values override this in their own file.
+spring.cloud.openfeign.client.config.default:
+  connect-timeout: 2000
+  read-timeout: 3000
+
 management:
   endpoints:
     web:
