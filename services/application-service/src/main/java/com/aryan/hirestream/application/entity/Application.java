@@ -1,5 +1,6 @@
 package com.aryan.hirestream.application.entity;
 
+import com.aryan.hirestream.common.enums.AiShortlistStatus;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -87,6 +88,14 @@ public class Application {
     @ColumnDefault("false")
     @Column(nullable = false)
     private boolean starred;
+
+    // ---- latest AI screening (details in ApplicationScreening); here so lists can filter and sort by it
+    private Integer aiScore;
+
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'NOT_SCREENED'")
+    @Column(nullable = false, length = 30)
+    private AiShortlistStatus aiShortlistStatus = AiShortlistStatus.NOT_SCREENED;
 
     @Column(length = 500)
     private String withdrawnReason;

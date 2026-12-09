@@ -1,5 +1,6 @@
 package com.aryan.hirestream.application.dto;
 
+import com.aryan.hirestream.common.enums.AiShortlistStatus;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 
 import java.math.BigDecimal;
@@ -24,6 +25,10 @@ public record ApplicationResponse(
         String statusMessage,
         /** Employer-only; null in the candidate's view. */
         Boolean starred,
+        /** Employer-only; null in the candidate's view. */
+        Integer aiScore,
+        /** Employer-only; null in the candidate's view. */
+        AiShortlistStatus aiShortlistStatus,
         String withdrawnReason,
         Instant withdrawnAt,
         Instant appliedAt,

@@ -12,6 +12,7 @@ import com.aryan.hirestream.application.repository.ApplicationRepository;
 import com.aryan.hirestream.application.repository.ApplicationSpecifications;
 import com.aryan.hirestream.common.dto.PageResponse;
 import com.aryan.hirestream.common.dto.ResumeResponse;
+import com.aryan.hirestream.common.enums.AiShortlistStatus;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
@@ -59,13 +60,19 @@ public class ReviewService {
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
+    /** NEWEST = latest applications first; AI_SCORE = best AI match first (unscreened last). */
+    public enum ReceivedSort { NEWEST, AI_SCORE }
+
     @Transactional(readOnly = true)
     public PageResponse<ApplicationResponse> received(Long employerId, Long jobId, ApplicationStatus status,
-                                                      Boolean starred, int page, int size) {
-        PageRequest pr = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, ApplicationService.MAX_PAGE_SIZE),
-                Sort.by(Sort.Direction.DESC, "appliedAt"));
+                                                      Boolean starred, AiShortlistStatus aiStatus, ReceivedSort sort,
+                                                      int page, int size) {
+        Sort order = sort == ReceivedSort.AI_SCORE
+                ? Sort.by(Sort.Order.desc("aiScore").nullsLast(), Sort.Order.desc("appliedAt"))
+                : Sort.by(Sort.Direction.DESC, "appliedAt");
+        PageRequest pr = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, ApplicationService.MAX_PAGE_SIZE), order);
         return PageResponse.from(
-                repository.findAll(ApplicationSpecifications.receivedBy(employerId, jobId, status, starred), pr),
+                repository.findAll(ApplicationSpecifications.receivedBy(employerId, jobId, status, starred, aiStatus), pr),
                 ApplicationMapper::toEmployerResponse);
     }
 
@@ -127,7 +134,7 @@ public class ReviewService {
     }
 
     /** 404 unless the application is to one of this employer's jobs. */
-    Application ownedByEmployer(Long employerId, Long applicationId) {
+    public Application ownedByEmployer(Long employerId, Long applicationId) {
         return repository.findById(applicationId)
                 .filter(a -> a.getEmployerId().equals(employerId))
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id " + applicationId));

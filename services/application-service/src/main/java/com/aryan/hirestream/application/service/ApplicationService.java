@@ -15,6 +15,7 @@ import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ConflictException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import com.aryan.hirestream.application.event.StatusEvents;
+import com.aryan.hirestream.application.screening.ApplicationSubmitted;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -81,7 +82,9 @@ public class ApplicationService {
         a.setStatus(ApplicationStatus.PENDING);
         a.setStatusChangedAt(Instant.now(clock));
         try {
-            return ApplicationMapper.toResponse(repository.saveAndFlush(a));
+            Application saved = repository.saveAndFlush(a);
+            events.publishEvent(new ApplicationSubmitted(saved.getId()));   // AI screening runs after commit, in the background
+            return ApplicationMapper.toResponse(saved);
         } catch (DataIntegrityViolationException e) {
             // two requests at the same moment: the unique (candidateId, jobId) constraint decides
             throw new ConflictException("You have already applied to this job");

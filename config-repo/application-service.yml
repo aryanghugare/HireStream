@@ -22,3 +22,7 @@ spring.kafka:
       request.timeout.ms: 10000     # one attempt
       delivery.timeout.ms: 30000    # keep retrying for up to 30s, then report failure (must be >= linger.ms + request.timeout.ms)
       max.block.ms: 5000            # don't block the request thread long if Kafka is down
+
+# ai-service calls Gemini, which can take several seconds (its own Gemini timeout is 30s)
+spring.cloud.openfeign.client.config.ai-service:
+  read-timeout: 40000

@@ -22,6 +22,7 @@ final class ApplicationMapper {
                 a.getCandidateId(), a.getCandidateName(), a.getCandidateEmail(), a.getResumeId(), a.getCoverLetter(),
                 a.getExpectedSalary(), a.getAvailableFrom(), a.getStatus(), a.getStatusChangedAt(),
                 a.getStatusMessage(), employer ? a.isStarred() : null,
+                employer ? a.getAiScore() : null, employer ? a.getAiShortlistStatus() : null,
                 a.getWithdrawnReason(), a.getWithdrawnAt(), a.getAppliedAt(), a.getUpdatedAt());
     }
 }
