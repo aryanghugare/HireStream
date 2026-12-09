@@ -13,3 +13,5 @@ hirestream:
       thinking-budget: 0
       connect-timeout: 5s
       read-timeout: 30s
+
+# Feign defaults (2s connect / 3s read) come from the shared application.yml.
