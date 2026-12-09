@@ -1,0 +1,15 @@
+server:
+  port: 8087
+
+hirestream:
+  ai:
+    gemini:
+      # From docker/.env. Without a key the service still starts; AI endpoints then return 503.
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      temperature: 0.7
+      max-output-tokens: 2048
+      # 0 = no "thinking" tokens: cheaper and faster, enough for these structured tasks.
+      thinking-budget: 0
+      connect-timeout: 5s
+      read-timeout: 30s
