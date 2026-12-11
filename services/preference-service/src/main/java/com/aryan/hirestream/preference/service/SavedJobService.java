@@ -49,7 +49,7 @@ public class SavedJobService {
             throw new BadRequestException("You can save at most " + MAX_SAVED + " jobs; remove some first");
         }
         JobResponse job = jobs.job(jobId);
-        if (job.status() != JobStatus.OPEN) {
+        if (job.status() != JobStatus.OPEN || !job.companyAllowed()) {
             throw new ResourceNotFoundException("Job not found with id " + jobId);
         }
         if (deadlinePassed(job)) {
@@ -95,7 +95,7 @@ public class SavedJobService {
     private SavedJobResponse toResponse(SavedJob s, Optional<Map<Long, JobResponse>> live) {
         JobResponse job = live.map(m -> m.get(s.getJobId())).orElse(null);
         Boolean available = live.isEmpty() ? null
-                : job != null && job.status() == JobStatus.OPEN && !deadlinePassed(job);
+                : job != null && job.status() == JobStatus.OPEN && job.companyAllowed() && !deadlinePassed(job);
         return new SavedJobResponse(s.getId(), s.getJobId(),
                 job != null ? job.title() : s.getJobTitle(),
                 job != null && job.companyName() != null ? job.companyName() : s.getCompanyName(),

@@ -9,8 +9,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -24,7 +26,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CompanyLookup {
 
+    /** How long the list of blocked companies is reused before asking company-service again. */
+    private static final long BLOCKED_TTL_NANOS = Duration.ofSeconds(30).toNanos();
+
+    private record Blocked(Set<Long> ids, long loadedAt) {
+    }
+
     private final CompanyClient companyClient;
+    private volatile Blocked blocked;
 
     /** The employer's company, which must be ACTIVE (verified) to post or publish jobs. */
     public CompanyResponse activeCompanyOf(Long employerId) {
@@ -42,6 +51,29 @@ public class CompanyLookup {
                     + company.status() + ")");
         }
         return company;
+    }
+
+    /**
+     * Companies whose jobs must not be shown or applied to (suspended, or waiting for re-verification).
+     * Job search runs on every page view, so the list is cached for 30 seconds instead of calling
+     * company-service each time: a suspension reaches search within 30 seconds. If company-service
+     * is down the last known list is used (empty if there is none yet), so search keeps working.
+     */
+    public Set<Long> blockedCompanyIds() {
+        Blocked current = blocked;
+        long now = System.nanoTime();
+        if (current != null && now - current.loadedAt() < BLOCKED_TTL_NANOS) {
+            return current.ids();
+        }
+        Set<Long> ids;
+        try {
+            ids = Set.copyOf(companyClient.blockedIds());
+        } catch (FeignException e) {
+            log.warn("company-service unavailable, reusing the last list of blocked companies: {}", e.getMessage());
+            ids = current == null ? Set.of() : current.ids();
+        }
+        blocked = new Blocked(ids, now);   // also after a failure: retry in 30s, not on every search
+        return ids;
     }
 
     /** Company id -> company, for display. Returns an empty map if company-service is down. */

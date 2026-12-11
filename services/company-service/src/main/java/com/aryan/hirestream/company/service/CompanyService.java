@@ -69,12 +69,15 @@ public class CompanyService {
         if (regNo != null && companyRepository.existsByRegistrationNumberAndIdNot(regNo, company.getId())) {
             throw new ConflictException("A company with this registration number already exists");
         }
-        if (!company.getName().equalsIgnoreCase(name)) {
+        boolean renamed = !company.getName().equalsIgnoreCase(name);
+        if (renamed) {
             company.setSlug(uniqueSlug(name));
         }
         apply(company, req);
         // A rejected company that is edited goes back into the admin's verification queue.
-        if (company.getStatus() == CompanyStatus.REJECTED) {
+        // So does a verified company that changes its name: the admin verified the old name, and
+        // otherwise "Acme" could get verified and then rename itself to any well-known brand.
+        if (company.getStatus() == CompanyStatus.REJECTED || (renamed && company.getStatus() == CompanyStatus.ACTIVE)) {
             company.setStatus(CompanyStatus.PENDING_VERIFICATION);
         }
         return save(company);

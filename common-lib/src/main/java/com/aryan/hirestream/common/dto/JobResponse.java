@@ -1,5 +1,6 @@
 package com.aryan.hirestream.common.dto;
 
+import com.aryan.hirestream.common.enums.CompanyStatus;
 import com.aryan.hirestream.common.enums.ExperienceLevel;
 import com.aryan.hirestream.common.enums.JobStatus;
 import com.aryan.hirestream.common.enums.JobType;
@@ -12,7 +13,7 @@ import java.util.List;
 
 /**
  * Job as returned to clients and to other services (application-service, ai-service).
- * companyName / companyLogoUrl come from company-service and may be null if it was unreachable.
+ * companyName / companyLogoUrl / companyStatus come from company-service and may be null if it was unreachable.
  */
 public record JobResponse(
         Long id,
@@ -24,6 +25,7 @@ public record JobResponse(
         Long companyId,
         String companyName,
         String companyLogoUrl,
+        CompanyStatus companyStatus,
         Long employerId,
         JobCategoryResponse category,
         List<JobSkillResponse> skills,
@@ -44,4 +46,12 @@ public record JobResponse(
         Instant closedAt,
         Instant createdAt
 ) {
+
+    /**
+     * False when the company is suspended or waiting for (re)verification: its jobs are then hidden
+     * and take no applications. An unknown status (company-service was unreachable) counts as fine.
+     */
+    public boolean companyAllowed() {
+        return companyStatus == null || companyStatus == CompanyStatus.ACTIVE;
+    }
 }

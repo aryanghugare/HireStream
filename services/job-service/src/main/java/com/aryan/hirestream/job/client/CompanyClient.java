@@ -16,6 +16,9 @@ public interface CompanyClient {
     @GetMapping("/owner/{ownerId}")
     CompanyResponse byOwner(@PathVariable("ownerId") Long ownerId);
 
+    @GetMapping("/blocked-ids")
+    List<Long> blockedIds();
+
     @GetMapping
     List<CompanyResponse> byIds(@RequestParam("ids") Collection<Long> ids);
 }

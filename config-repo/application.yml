@@ -13,6 +13,8 @@ eureka:
     prefer-ip-address: true
 
 hirestream:
+  # Time zone used for calendar-date rules (job application deadlines), whatever zone the server runs in.
+  time-zone: ${APP_TIME_ZONE:Asia/Kolkata}
   jwt:
     # Shared by api-gateway (verifies) and user-service (signs). No default on purpose:
     # a service needing it fails at startup if JWT_SECRET is not set. Min 32 bytes.

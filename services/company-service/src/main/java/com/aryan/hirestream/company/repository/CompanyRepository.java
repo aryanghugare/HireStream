@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface CompanyRepository extends JpaRepository<Company, Long> {
@@ -25,6 +26,14 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     boolean existsByRegistrationNumberAndIdNot(String registrationNumber, Long id);
 
     boolean existsBySlug(String slug);
+
+    /**
+     * Companies that were verified once but are not ACTIVE now (suspended, or waiting for
+     * re-verification after a rename). Only verified companies can have jobs, so these are exactly
+     * the companies whose jobs must be hidden.
+     */
+    @Query("select c.id from Company c where c.status <> :active and c.verifiedAt is not null")
+    List<Long> findBlockedIds(CompanyStatus active);
 
     /** Optional filters: null means "don't filter". keyword matches name or tagline. */
     @Query("""

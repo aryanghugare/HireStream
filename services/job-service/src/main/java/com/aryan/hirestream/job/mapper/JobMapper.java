@@ -20,6 +20,7 @@ public final class JobMapper {
                 j.getCompanyId(),
                 company == null ? null : company.name(),
                 company == null ? null : company.logoUrl(),
+                company == null ? null : company.status(),
                 j.getEmployerId(),
                 MetadataMapper.toResponse(j.getCategory()),
                 j.getSkills().stream().map(MetadataMapper::toResponse).sorted(Comparator.comparing(JobSkillResponse::name)).toList(),

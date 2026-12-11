@@ -8,6 +8,7 @@ import com.aryan.hirestream.application.repository.ApplicationRepository;
 import com.aryan.hirestream.common.dto.JobResponse;
 import com.aryan.hirestream.common.dto.ResumeResponse;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
+import com.aryan.hirestream.common.enums.CompanyStatus;
 import com.aryan.hirestream.common.enums.JobStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ConflictException;
@@ -58,7 +59,11 @@ class ApplicationServiceTest {
     }
 
     private static JobResponse job(JobStatus status, LocalDate deadline) {
-        return new JobResponse(10L, "Backend Engineer", null, null, null, null, 1L, "Acme Robotics", null, 2L,
+        return job(status, deadline, CompanyStatus.ACTIVE);
+    }
+
+    private static JobResponse job(JobStatus status, LocalDate deadline, CompanyStatus companyStatus) {
+        return new JobResponse(10L, "Backend Engineer", null, null, null, null, 1L, "Acme Robotics", null, companyStatus, 2L,
                 null, List.of(), List.of(), null, null, null, null, null, null, null, null, "INR", 1, deadline,
                 status, null, null, null);
     }
@@ -96,6 +101,16 @@ class ApplicationServiceTest {
         when(remote.job(10L)).thenReturn(job(JobStatus.CLOSED, null));
         assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("not accepting");
+    }
+
+    @Test
+    void jobOfASuspendedCompanyIsRejected() {
+        when(remote.job(10L)).thenReturn(job(JobStatus.OPEN, null, CompanyStatus.SUSPENDED));
+        assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("not accepting");
+
+        when(remote.job(10L)).thenReturn(job(JobStatus.OPEN, null, null));   // company-service down: still allowed
+        assertThat(service.apply(ME, EMAIL, apply()).status()).isEqualTo(ApplicationStatus.PENDING);
     }
 
     @Test

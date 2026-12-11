@@ -59,7 +59,7 @@ public class ApplicationService {
             throw new ConflictException("You have already applied to this job");
         }
         JobResponse job = remote.job(req.jobId());
-        if (job.status() != JobStatus.OPEN) {
+        if (job.status() != JobStatus.OPEN || !job.companyAllowed()) {   // closed job, or suspended company
             throw new BadRequestException("This job is not accepting applications");
         }
         if (job.applicationDeadline() != null && job.applicationDeadline().isBefore(LocalDate.now(clock))) {

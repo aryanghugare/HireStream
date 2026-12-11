@@ -45,7 +45,7 @@ public class RemoteLookups {
             log.warn("job-service call failed: {}", e.getMessage());
             throw new ServiceUnavailableException("Job service is unavailable, try again later");
         }
-        if (job.status() != JobStatus.OPEN) {
+        if (job.status() != JobStatus.OPEN || !job.companyAllowed()) {
             throw new ResourceNotFoundException("Job not found with id " + jobId);
         }
         return job;

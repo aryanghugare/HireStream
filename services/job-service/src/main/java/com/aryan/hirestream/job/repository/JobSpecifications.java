@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -18,14 +19,18 @@ public final class JobSpecifications {
     private JobSpecifications() {
     }
 
-    /** Public search: always OPEN and not past the application deadline. */
-    public static Specification<Job> publicSearch(JobSearchCriteria c) {
+    /**
+     * Public search: always OPEN, not past the application deadline (today = the date in the business
+     * time zone), and not from a company that is suspended or waiting for re-verification.
+     */
+    public static Specification<Job> publicSearch(JobSearchCriteria c, LocalDate today, Collection<Long> blockedCompanyIds) {
         return (root, query, cb) -> {
             List<Predicate> p = new ArrayList<>();
 
             p.add(cb.equal(root.get("status"), JobStatus.OPEN));
             p.add(cb.or(cb.isNull(root.get("applicationDeadline")),
-                    cb.greaterThanOrEqualTo(root.get("applicationDeadline"), LocalDate.now())));
+                    cb.greaterThanOrEqualTo(root.get("applicationDeadline"), today)));
+            if (!blockedCompanyIds.isEmpty()) p.add(cb.not(root.get("companyId").in(blockedCompanyIds)));
 
             if (hasText(c.keyword())) {
                 String like = "%" + c.keyword().trim().toLowerCase(Locale.ROOT) + "%";

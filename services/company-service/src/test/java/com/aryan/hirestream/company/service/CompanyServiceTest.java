@@ -89,4 +89,18 @@ class CompanyServiceTest {
         c.setStatus(CompanyStatus.ACTIVE);
         assertThat(service.getVisible(10L, 99L).name()).isEqualTo("Acme");
     }
+
+    @Test
+    void renamingAVerifiedCompanySendsItBackForVerification() {
+        Company c = new Company();
+        c.setId(10L);
+        c.setOwnerId(5L);
+        c.setName("Acme");
+        c.setStatus(CompanyStatus.ACTIVE);
+        when(repo.findByOwnerId(5L)).thenReturn(Optional.of(c));
+        when(repo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.updateMine(5L, req("ACME", null)).status()).isEqualTo(CompanyStatus.ACTIVE);   // same name
+        assertThat(service.updateMine(5L, req("Google", null)).status()).isEqualTo(CompanyStatus.PENDING_VERIFICATION);
+    }
 }

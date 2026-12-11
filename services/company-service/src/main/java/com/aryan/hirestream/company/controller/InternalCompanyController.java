@@ -1,6 +1,7 @@
 package com.aryan.hirestream.company.controller;
 
 import com.aryan.hirestream.common.dto.CompanyResponse;
+import com.aryan.hirestream.common.enums.CompanyStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.company.mapper.CompanyMapper;
 import com.aryan.hirestream.company.repository.CompanyRepository;
@@ -35,6 +36,13 @@ public class InternalCompanyController {
     @Transactional(readOnly = true)
     public CompanyResponse byOwner(@PathVariable Long ownerId) {
         return CompanyMapper.toResponse(companyService.findByOwner(ownerId));
+    }
+
+    /** Ids of once-verified companies that are not ACTIVE now: job-service hides their jobs. */
+    @GetMapping("/blocked-ids")
+    @Transactional(readOnly = true)
+    public List<Long> blockedIds() {
+        return companyRepository.findBlockedIds(CompanyStatus.ACTIVE);
     }
 
     /** Batch lookup, e.g. to show company names on a page of 20 jobs with ONE call instead of 20. */

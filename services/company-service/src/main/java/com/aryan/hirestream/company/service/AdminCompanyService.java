@@ -58,8 +58,8 @@ public class AdminCompanyService {
             throw new BadRequestException("Cannot change company status from " + current + " to " + target);
         }
         company.setStatus(target);
-        if (target == ACTIVE && company.getVerifiedAt() == null) {
-            company.setVerifiedAt(Instant.now());
+        if (target == ACTIVE && current == PENDING_VERIFICATION) {
+            company.setVerifiedAt(Instant.now());   // first verification, or re-verification after a rename
         }
         return CompanyMapper.toResponse(companyRepository.save(company));
     }

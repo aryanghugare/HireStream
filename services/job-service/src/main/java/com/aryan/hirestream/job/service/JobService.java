@@ -22,6 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -42,6 +43,7 @@ public class JobService {
     private final JobRepository jobRepository;
     private final MetadataService metadataService;
     private final CompanyLookup companyLookup;
+    private final Clock clock;
 
     @Transactional
     public JobResponse create(Long employerId, JobRequest req) {
@@ -71,7 +73,7 @@ public class JobService {
         if (job.getStatus() != DRAFT) {
             throw new BadRequestException("Only DRAFT jobs can be published (current: " + job.getStatus() + ")");
         }
-        if (job.getApplicationDeadline() != null && job.getApplicationDeadline().isBefore(LocalDate.now())) {
+        if (job.getApplicationDeadline() != null && job.getApplicationDeadline().isBefore(LocalDate.now(clock))) {
             throw new BadRequestException("Application deadline has passed; update it before publishing");
         }
         CompanyResponse company = companyLookup.activeCompanyOf(employerId);
@@ -109,13 +111,18 @@ public class JobService {
         return toPage(jobs);
     }
 
-    /** Public job search: only OPEN jobs, newest first by default. */
+    /**
+     * Public job search: only OPEN jobs of companies in good standing, newest first by default.
+     * (Before, a suspended company's jobs stayed searchable.)
+     */
     @Transactional(readOnly = true)
     public PageResponse<JobResponse> search(JobSearchCriteria criteria, int page, int size) {
         Sort sort = criteria.sort() == JobSearchCriteria.SortBy.SALARY
                 ? Sort.by(Sort.Order.desc("maxSalary").nullsLast(), Sort.Order.desc("publishedAt"))
                 : Sort.by(Sort.Direction.DESC, "publishedAt");
-        return toPage(jobRepository.findAll(JobSpecifications.publicSearch(criteria), pageRequest(page, size, sort)));
+        return toPage(jobRepository.findAll(
+                JobSpecifications.publicSearch(criteria, LocalDate.now(clock), companyLookup.blockedCompanyIds()),
+                pageRequest(page, size, sort)));
     }
 
     /** Admin: every job in any status. */
@@ -128,14 +135,22 @@ public class JobService {
         return PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE), sort);
     }
 
-    /** OPEN jobs are visible to everyone; other statuses only to the employer who owns them. */
+    /**
+     * OPEN jobs of companies in good standing are visible to everyone; anything else only to the
+     * employer who owns the job.
+     */
     @Transactional(readOnly = true)
     public JobResponse getVisible(Long jobId, Long viewerId) {
         Job job = find(jobId);
-        if (job.getStatus() != OPEN && !job.getEmployerId().equals(viewerId)) {
+        boolean owner = job.getEmployerId().equals(viewerId);
+        if (job.getStatus() != OPEN && !owner) {
             throw new ResourceNotFoundException("Job not found with id " + jobId);
         }
-        return withCompany(job);
+        JobResponse response = withCompany(job);
+        if (!response.companyAllowed() && !owner) {
+            throw new ResourceNotFoundException("Job not found with id " + jobId);
+        }
+        return response;
     }
 
     /** For other services: any status. */

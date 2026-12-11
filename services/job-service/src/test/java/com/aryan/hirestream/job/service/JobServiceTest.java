@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -42,7 +43,7 @@ class JobServiceTest {
         repo = mock(JobRepository.class);
         metadata = mock(MetadataService.class);
         companies = mock(CompanyLookup.class);
-        service = new JobService(repo, metadata, companies);
+        service = new JobService(repo, metadata, companies, Clock.systemUTC());
 
         JobCategory category = new JobCategory();
         category.setId(1L);
@@ -119,6 +120,18 @@ class JobServiceTest {
         existing(JobStatus.DRAFT, EMPLOYER);
         assertThat(service.getVisible(100L, EMPLOYER).status()).isEqualTo(JobStatus.DRAFT);
         assertThatThrownBy(() -> service.getVisible(100L, 77L)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void openJobOfASuspendedCompanyIsHiddenFromOthers() {
+        existing(JobStatus.OPEN, EMPLOYER);
+        CompanyResponse suspended = new CompanyResponse(10L, EMPLOYER, "Acme", "acme", null, null, null, null,
+                null, null, null, null, CompanySize.SMALL, CompanyType.STARTUP, IndustryType.TECHNOLOGY,
+                CompanyStatus.SUSPENDED, null, List.of(), null, null);
+        when(companies.byIds(anyCollection())).thenReturn(Map.of(10L, suspended));
+
+        assertThatThrownBy(() -> service.getVisible(100L, 77L)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(service.getVisible(100L, EMPLOYER).companyStatus()).isEqualTo(CompanyStatus.SUSPENDED);   // owner still sees it
     }
 
     @Test
