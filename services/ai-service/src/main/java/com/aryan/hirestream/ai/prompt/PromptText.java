@@ -23,6 +23,10 @@ public final class PromptText {
     static final int MAX_FIELD = 800;
     static final int MAX_TOTAL = 8000;
 
+    /** Fences around text written by a user, so a prompt can tell the model "this part is data". */
+    public static final String RESUME_START = "<<<RESUME_START>>>";
+    public static final String RESUME_END = "<<<RESUME_END>>>";
+
     private PromptText() {
     }
 
@@ -77,6 +81,15 @@ public final class PromptText {
                     .collect(Collectors.joining(", "))).append('\n');
         }
         return capTotal(sb.toString());
+    }
+
+    /**
+     * Wraps user-written text in the fences. Any fence the user typed themselves is removed first,
+     * so they cannot "close" the block early and write instructions after it.
+     */
+    public static String untrusted(String text) {
+        String clean = text.replace(RESUME_START, "").replace(RESUME_END, "");
+        return RESUME_START + "\n" + clean.stripTrailing() + "\n" + RESUME_END + "\n";
     }
 
     public static String job(JobResponse j) {
