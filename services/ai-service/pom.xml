@@ -19,6 +19,16 @@
         <dependency>
             <groupId>com.aryan.hirestream</groupId>
             <artifactId>common-lib</artifactId>
+            <exclusions>
+                <!-- This service has no database and no paging. With Spring Data's Pageable on the
+                     classpath, OpenFeign switches to its Spring Data encoder, which needs the Boot
+                     data module (only present with JPA): the service then fails to start with
+                     "No bean found of type feign.codec.Encoder". -->
+                <exclusion>
+                    <groupId>org.springframework.data</groupId>
+                    <artifactId>spring-data-commons</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>

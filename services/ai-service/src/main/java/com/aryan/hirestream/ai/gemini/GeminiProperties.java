@@ -14,7 +14,7 @@ import java.time.Duration;
 @ConfigurationProperties("hirestream.ai.gemini")
 public record GeminiProperties(
         String apiKey,
-        @DefaultValue("gemini-2.5-flash") String model,
+        @DefaultValue("gemini-3.5-flash") String model,
         @DefaultValue("https://generativelanguage.googleapis.com") String baseUrl,
         @DefaultValue("0.7") double temperature,
         @DefaultValue("2048") int maxOutputTokens,
