@@ -2,40 +2,105 @@
 
 An AI-powered job portal built as Java microservices. Candidates search and apply for jobs with their résumés, employers post jobs and review applicants with AI-assisted screening, and admins manage users, companies and job metadata.
 
-> 🚧 **Work in progress**: being built step by step.
+## Status
+
+| Part | State |
+|---|---|
+| Backend: 8 services + gateway, registry, config server | ✅ Built, runs end to end locally |
+| AI features (Google Gemini) | ✅ Built |
+| Email notifications over Kafka | ✅ Built |
+| Frontend (React) | 🚧 Not started yet |
+| Semantic job matching (pgvector), Redis caching and rate limiting, CI, deployment | 🚧 Planned |
+
+Everything below describes what exists in this repository today. All features are available through the REST API; there is no UI yet.
 
 ## Features
-- **Candidates:** job search, multiple résumés, apply flow, saved jobs, application tracking
-- **Employers:** company profile, job postings, applications, AI candidate screening
-- **Admins:** dashboard, user and company management, job categories / skills / tags
-- **AI (Google Gemini):** résumé analysis, candidate scoring and shortlisting, job description and cover-letter help
-- **Notifications:** email updates on application status changes via Kafka
+
+**Candidates**
+- Sign up, log in, edit profile
+- Build several résumés: personal info, work experience, education, projects, skills, languages; choose a default; keep it private, public, or share it by link
+- Search open jobs by keyword, category, company, city, country, work mode, job type, experience level, salary and skills
+- Apply with a résumé and cover letter, track applications, withdraw
+- Save jobs, with live "still open?" status
+
+**Employers**
+- Register a company (an admin verifies it before it can post jobs)
+- Create, edit, publish, close and delete job postings
+- Review received applications: move them through the hiring pipeline, star them, add private notes, open the résumé that was submitted
+- See an AI screening of each application, filter by AI result and sort by AI score
+
+**Admins**
+- List, suspend, reactivate and delete users
+- Verify, reject, suspend and reactivate companies
+- See every job; manage job categories, skills and tags
+
+**AI (Google Gemini)**
+- Résumé: summary, experience bullet points, review with scores, career feedback, skills gap against a job
+- Jobs: description writer, suggestions for requirements / responsibilities / benefits / skills / tags, salary range estimate
+- Cover letter from a real job and the candidate's own résumé
+- Natural-language job search ("remote java jobs in Pune above 10 lakh" → search filters)
+- Automatic screening of every application (see below)
+
+**Notifications**
+- Email to the candidate when an application's status changes, sent from Kafka events
+
+## How it works
+
+- **One entry point.** Every request goes through the API Gateway. It verifies the JWT, checks that the account is still active, and passes the user's id, email and role to the services in `X-User-*` headers. Headers of that name sent by a client are removed first.
+- **Role checks in every service.** Each endpoint states which role may call it; a user can only reach their own résumés, applications and jobs.
+- **Internal endpoints.** Service-to-service calls (OpenFeign) use `/internal/**`, which the gateway never routes.
+- **Database per service.** Services share no tables. Data needed from another service is fetched over HTTP, in one batch call per page where possible, or copied at the time it matters.
+- **An application is a snapshot.** The job title, company name and the full résumé are copied into the application when the candidate applies. Editing or deleting the résumé later does not change what the employer sees.
+- **AI screening.** After an application is saved, screening runs in the background, so applying stays fast and still works if the AI is down. The model gives three part scores; the overall score (50% skills, 30% experience, 20% education) and the shortlist status are computed in code. Résumé text is treated as untrusted input, and contact details are never sent to the model. Failed screenings are retried by a scheduled job.
+- **Suspensions take effect quickly.** A suspended or deleted user is rejected at the gateway, and a suspended company's jobs disappear from search and stop taking applications, both within about 30 seconds (the status is cached for that long).
+- **Status emails.** A status change is published to Kafka only after the database transaction commits; the notification service turns the event into an email.
 
 ## Tech Stack
+
 | Layer | Technologies |
 |---|---|
-| Backend | Java 21, Spring Boot, Spring Cloud (Eureka, Config Server, API Gateway, OpenFeign) |
-| Security | Spring Security, JWT |
-| Data | PostgreSQL (database per service), Spring Data JPA |
+| Backend | Java 21, Spring Boot 4, Spring Cloud 2025.1 (Eureka, Config Server, Gateway Server MVC, OpenFeign) |
+| Security | JWT (jjwt) verified at the gateway, BCrypt password hashing, role checks in each service |
+| Data | PostgreSQL 16 (database per service), Spring Data JPA |
 | Messaging | Apache Kafka |
-| AI | Google Gemini |
-| Frontend | React, Redux Toolkit, React Router, Tailwind CSS, shadcn/ui |
-| DevOps | Docker, Docker Compose |
+| AI | Google Gemini (REST API) |
+| Email | Spring Mail, Mailpit as the local inbox |
+| Frontend (planned) | React, Redux Toolkit, React Router, Tailwind CSS, shadcn/ui |
+| DevOps | Docker Compose for local infrastructure |
 
 ## Services
+
 | Service | Responsibility |
 |---|---|
 | Service Registry | Service discovery (Eureka) |
-| Config Server | Centralised configuration |
-| API Gateway | Routing and JWT authentication |
-| User Service | Registration, login, roles |
-| Company Service | Employer companies |
-| Job Service | Jobs, categories, skills, tags |
-| Resume Service | Résumés, experience, education, projects, skills |
-| Application Service | Applications, status updates, screening |
-| Preferences Service | Saved jobs |
-| AI Service | Gemini-powered features |
-| Notification Service | Email notifications from Kafka events |
+| Config Server | Centralised configuration, read from `config-repo/` |
+| API Gateway | Routing, JWT authentication, account status check |
+| User Service | Sign-up, login, profiles, admin user management |
+| Company Service | Employer companies and their verification |
+| Job Service | Jobs, search, categories, skills, tags |
+| Resume Service | Résumés and their sections |
+| Application Service | Applications, hiring pipeline, notes, AI screening results |
+| Preference Service | Saved jobs |
+| AI Service | All Gemini calls (no database) |
+| Notification Service | Emails from Kafka events |
+
+## API overview
+
+All paths are relative to the gateway, `http://localhost:8080`. Everything except `/auth/**` needs `Authorization: Bearer <token>`.
+
+| Area | Paths |
+|---|---|
+| Auth | `POST /auth/signup`, `POST /auth/login` |
+| Profile | `GET`, `PUT /api/users/me` |
+| Companies | `POST /api/companies`, `GET`, `PUT /api/companies/my`, `GET /api/companies`, `GET /api/companies/{id}` |
+| Jobs | `GET /api/jobs` (search), `GET /api/jobs/{id}`, `POST /api/jobs`, `GET /api/jobs/my`, `PUT /api/jobs/{id}`, `PATCH /api/jobs/{id}/publish`, `PATCH /api/jobs/{id}/close`, `DELETE /api/jobs/{id}` |
+| Job metadata | `GET /api/job-categories`, `/api/job-skills`, `/api/job-tags` |
+| Résumés | `/api/resumes` and `/api/resumes/{id}/work-experiences`, `educations`, `projects`, `skills`, `languages` |
+| Applications (candidate) | `POST /api/applications`, `GET /api/applications/my`, `GET /api/applications/{id}`, `PATCH /api/applications/{id}/withdraw` |
+| Applications (employer) | `GET /api/applications/received`, and under `/api/applications/received/{id}`: `status`, `star`, `notes`, `resume`, `screening` |
+| Saved jobs | `POST`, `DELETE /api/preferences/saved-jobs/{jobId}`, `GET /api/preferences/saved-jobs`, `GET /api/preferences/saved-jobs/ids` |
+| AI | `/api/ai/resume/*`, `/api/ai/jobs/*`, `/api/ai/applications/cover-letter`, `/api/ai/search`, `GET /api/ai/status` |
+| Admin | `/api/admin/users`, `/api/admin/companies`, `/api/admin/jobs`, `/api/admin/job-categories`, `/api/admin/job-skills`, `/api/admin/job-tags` |
 
 ## Getting Started
 
@@ -47,6 +112,8 @@ Java 21, Docker (for Postgres, Kafka and Mailpit). Maven comes with the repo (`.
 cp docker/.env.example docker/.env   # then set your own DB password, JWT_SECRET (openssl rand -base64 48) and admin login
 ```
 `docker/.env` is git-ignored. Configuration for every service lives in `config-repo/` and is served by the config server; secrets come only from environment variables.
+
+For the AI features, also set `GEMINI_API_KEY` (a free key from Google AI Studio works). Without it everything else still runs and the AI endpoints answer 503. The model can be changed with `GEMINI_MODEL`.
 
 ### 2. Start the infrastructure
 ```bash
@@ -64,7 +131,7 @@ set -a; source docker/.env; set +a
 ./mvnw -pl cloud/api-gateway spring-boot:run
 ./mvnw -pl services/user-service spring-boot:run      # and the same for any other service
 ```
-All API calls go through the gateway at `http://localhost:8080` (`/auth/signup`, `/auth/login`, then `Authorization: Bearer <token>`).
+All API calls go through the gateway at `http://localhost:8080` (`/auth/signup`, `/auth/login`, then `Authorization: Bearer <token>`). Emails sent while developing appear in Mailpit at `http://localhost:8025`.
 
 ### Ports
 | Component | Port | Database (host port) |
@@ -85,7 +152,25 @@ All API calls go through the gateway at `http://localhost:8080` (`/auth/signup`,
 
 Service-to-service endpoints live under `/internal/**` and are never routed by the gateway.
 
+### Settings worth knowing
+| Variable | Default | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | empty | Enables the AI features |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model used for every AI call |
+| `APP_TIME_ZONE` | `Asia/Kolkata` | Time zone in which application deadlines are judged |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend origins the gateway accepts |
+
 ### Tests
 ```bash
 ./mvnw verify
 ```
+
+## Known limitations
+
+- Services trust the `X-User-*` headers, so only the gateway may be reachable from outside; service ports must stay private when deployed.
+- No rate limiting yet on login or the AI endpoints.
+- No email verification, password reset or logout; a token is valid for 24 hours.
+- Job search requires a login.
+- Database tables are created by Hibernate (`ddl-auto: update`); there are no migrations yet.
+- A status-change event can be lost if the application service stops right after the database commit (no outbox yet).
+- The AI service, the preference service and the screening flow have been verified by running them, but do not have unit tests yet.
