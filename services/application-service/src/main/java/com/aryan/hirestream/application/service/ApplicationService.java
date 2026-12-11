@@ -55,9 +55,14 @@ public class ApplicationService {
      */
     @Transactional
     public ApplicationResponse apply(Long candidateId, String candidateEmail, ApplyRequest req) {
-        if (repository.existsByCandidateIdAndJobId(candidateId, req.jobId())) {
-            throw new ConflictException("You have already applied to this job");
-        }
+        // One application per job, for good: a withdrawn application cannot be sent again. (Allowing
+        // it would let a candidate apply/withdraw in a loop, each time emailing the employer and
+        // spending an AI screening.)
+        repository.findByCandidateIdAndJobId(candidateId, req.jobId()).ifPresent(existing -> {
+            throw new ConflictException(existing.getStatus() == ApplicationStatus.WITHDRAWN
+                    ? "You withdrew your application to this job; it cannot be submitted again"
+                    : "You have already applied to this job");
+        });
         JobResponse job = remote.job(req.jobId());
         if (job.status() != JobStatus.OPEN || !job.companyAllowed()) {   // closed job, or suspended company
             throw new BadRequestException("This job is not accepting applications");

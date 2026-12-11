@@ -26,3 +26,11 @@ spring.kafka:
 # ai-service calls Gemini, which can take several seconds (its own Gemini timeout is 30s)
 spring.cloud.openfeign.client.config.ai-service:
   read-timeout: 40000
+
+hirestream:
+  screening:
+    # Background retry of applications whose AI screening failed (or that pre-date screening).
+    retry:
+      enabled: true
+      initial-delay: PT1M
+      delay: PT10M        # 5 applications per run, at most 5 attempts each

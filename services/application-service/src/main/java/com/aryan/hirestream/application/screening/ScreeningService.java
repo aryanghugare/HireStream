@@ -69,17 +69,29 @@ public class ScreeningService {
         }
     }
 
-    /** Background path (after apply): never throws, a failure only leaves the application NOT_SCREENED. */
-    public void screenQuietly(Long applicationId) {
-        applications.findById(applicationId).ifPresent(a -> {
-            try {
-                ApplicationScreening s = screen(a);
-                log.info("application {} screened: score {} -> {}", applicationId, s.getScore(), s.getShortlistStatus());
-            } catch (RuntimeException e) {
-                log.warn("AI screening of application {} failed, it stays NOT_SCREENED (employer can retry): {}",
-                        applicationId, e.getMessage());
-            }
-        });
+    /** What a background screening run ended with. */
+    public enum Outcome { SCREENED, FAILED, AI_UNAVAILABLE }
+
+    /**
+     * Background path (after apply, and the retry job): never throws. A failure leaves the
+     * application NOT_SCREENED and is counted, so the retry job picks it up again later and
+     * gives up after a few attempts.
+     */
+    public Outcome screenQuietly(Long applicationId) {
+        Application a = applications.findById(applicationId).orElse(null);
+        if (a == null) {
+            return Outcome.FAILED;
+        }
+        try {
+            ApplicationScreening s = screen(a);
+            log.info("application {} screened: score {} -> {}", applicationId, s.getScore(), s.getShortlistStatus());
+            return Outcome.SCREENED;
+        } catch (RuntimeException e) {
+            tx.executeWithoutResult(status -> applications.countFailedScreening(applicationId));
+            log.warn("AI screening of application {} failed (attempt {}), it stays NOT_SCREENED for now: {}",
+                    applicationId, a.getAiScreeningAttempts() + 1, e.getMessage());
+            return e instanceof ServiceUnavailableException ? Outcome.AI_UNAVAILABLE : Outcome.FAILED;
+        }
     }
 
     private ApplicationScreening screen(Application a) {

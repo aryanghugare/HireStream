@@ -104,6 +104,11 @@ public class Application {
     @Column(nullable = false, length = 30)
     private AiShortlistStatus aiShortlistStatus = AiShortlistStatus.NOT_SCREENED;
 
+    /** Failed AI screening runs so far; the background retry gives up after a few. */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int aiScreeningAttempts;
+
     @Column(length = 500)
     private String withdrawnReason;
 

@@ -122,10 +122,17 @@ class ApplicationServiceTest {
 
     @Test
     void duplicateApplyIsConflictEvenUnderARace() {
-        when(repo.existsByCandidateIdAndJobId(ME, 10L)).thenReturn(true);
-        assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(ConflictException.class);
+        Application earlier = new Application();
+        earlier.setStatus(ApplicationStatus.PENDING);
+        when(repo.findByCandidateIdAndJobId(ME, 10L)).thenReturn(Optional.of(earlier));
+        assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already applied");
 
-        when(repo.existsByCandidateIdAndJobId(ME, 10L)).thenReturn(false);
+        earlier.setStatus(ApplicationStatus.WITHDRAWN);   // withdrawing is final, and the message says so
+        assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("withdrew");
+
+        when(repo.findByCandidateIdAndJobId(ME, 10L)).thenReturn(Optional.empty());
         when(remote.job(10L)).thenReturn(job(JobStatus.OPEN, null));
         when(repo.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk"));
         assertThatThrownBy(() -> service.apply(ME, EMAIL, apply())).isInstanceOf(ConflictException.class);
