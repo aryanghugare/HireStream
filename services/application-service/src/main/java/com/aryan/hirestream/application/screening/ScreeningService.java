@@ -4,11 +4,11 @@ import com.aryan.hirestream.application.client.RemoteLookups;
 import com.aryan.hirestream.application.entity.Application;
 import com.aryan.hirestream.application.repository.ApplicationRepository;
 import com.aryan.hirestream.application.service.ReviewService;
+import com.aryan.hirestream.application.service.SubmittedResumes;
 import com.aryan.hirestream.common.dto.AiScreeningRequest;
 import com.aryan.hirestream.common.dto.AiScreeningResult;
 import com.aryan.hirestream.common.dto.JobResponse;
 import com.aryan.hirestream.common.dto.ResumeResponse;
-import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ConflictException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
 import com.aryan.hirestream.common.exception.ServiceUnavailableException;
@@ -41,6 +41,7 @@ public class ScreeningService {
     private final ApplicationScreeningRepository screenings;
     private final ReviewService reviewService;
     private final RemoteLookups remote;
+    private final SubmittedResumes submittedResumes;
     private final AiClient aiClient;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -83,12 +84,7 @@ public class ScreeningService {
 
     private ApplicationScreening screen(Application a) {
         JobResponse job = remote.job(a.getJobId());
-        ResumeResponse resume;
-        try {
-            resume = remote.resumeOf(a.getCandidateId(), a.getResumeId());
-        } catch (BadRequestException e) {
-            throw new ResourceNotFoundException("The resume attached to this application is no longer available");
-        }
+        ResumeResponse resume = submittedResumes.of(a);   // what the candidate submitted, not today's version
         AiScreeningResult result;
         try {
             result = aiClient.screen(new AiScreeningRequest(job, resume));

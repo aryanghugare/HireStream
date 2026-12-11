@@ -148,10 +148,14 @@ public class ResumeService {
      * Full resume for application-service / ai-service. When candidateId is given the resume must
      * belong to that candidate (used when applying: "is this resume really yours?"). Replaces the
      * reference's approach of calling the public API with a forged X-User-Id header.
+     *
+     * <p>includeDeleted: resumes are soft-deleted exactly so that applications already sent with
+     * them still work. Applying needs an active resume (false); reading the resume of an existing
+     * application must also find a deleted one (true).
      */
     @Transactional(readOnly = true)
-    public ResumeResponse internalGet(Long resumeId, Long candidateId) {
-        Resume r = resumeRepository.findByIdAndActiveTrue(resumeId)
+    public ResumeResponse internalGet(Long resumeId, Long candidateId, boolean includeDeleted) {
+        Resume r = (includeDeleted ? resumeRepository.findById(resumeId) : resumeRepository.findByIdAndActiveTrue(resumeId))
                 .filter(x -> candidateId == null || x.getCandidateId().equals(candidateId))
                 .orElseThrow(() -> new ResourceNotFoundException("Resume not found with id " + resumeId));
         return full(r, false);

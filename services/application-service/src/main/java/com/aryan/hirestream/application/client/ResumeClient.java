@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "resume-service", path = "/internal/resumes")
 public interface ResumeClient {
 
-    /** 404 unless the resume exists, is active and belongs to candidateId. */
+    /** 404 unless the resume exists and belongs to candidateId; a deleted resume only with includeDeleted. */
     @GetMapping("/{resumeId}")
-    ResumeResponse byIdForCandidate(@PathVariable("resumeId") Long resumeId, @RequestParam("candidateId") Long candidateId);
+    ResumeResponse byIdForCandidate(@PathVariable("resumeId") Long resumeId,
+                                    @RequestParam("candidateId") Long candidateId,
+                                    @RequestParam("includeDeleted") boolean includeDeleted);
 
     @GetMapping("/default")
     ResumeResponse defaultOf(@RequestParam("candidateId") Long candidateId);

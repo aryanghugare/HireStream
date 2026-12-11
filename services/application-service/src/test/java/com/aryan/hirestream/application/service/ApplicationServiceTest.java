@@ -19,6 +19,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,7 +50,7 @@ class ApplicationServiceTest {
         repo = mock(ApplicationRepository.class);
         remote = mock(RemoteLookups.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new ApplicationService(repo, remote, CLOCK, events);
+        service = new ApplicationService(repo, remote, CLOCK, events, new SubmittedResumes(JsonMapper.builder().build(), remote));
         when(repo.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(remote.resumeOf(eq(ME), any())).thenReturn(resume());
@@ -83,6 +85,10 @@ class ApplicationServiceTest {
         assertThat(res.resumeId()).isEqualTo(3L);
         assertThat(res.candidateName()).isEqualTo("Neha Sharma");
         verify(remote).resumeOf(ME, null);
+
+        var saved = ArgumentCaptor.forClass(Application.class);
+        verify(repo).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getResumeSnapshot()).contains("\"title\":\"Backend\"");   // resume copied at apply time
     }
 
     @Test

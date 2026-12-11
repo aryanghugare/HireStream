@@ -33,15 +33,30 @@ public class RemoteLookups {
         }
     }
 
-    /** The candidate's resume (given id, or their default when resumeId is null). */
+    /** For applying: the candidate's active resume (given id, or their default when resumeId is null). */
     public ResumeResponse resumeOf(Long candidateId, Long resumeId) {
         try {
             return resumeId == null ? resumeClient.defaultOf(candidateId)
-                    : resumeClient.byIdForCandidate(resumeId, candidateId);
+                    : resumeClient.byIdForCandidate(resumeId, candidateId, false);
         } catch (FeignException.NotFound e) {
             throw new BadRequestException(resumeId == null
                     ? "Create a resume before applying"
                     : "Resume " + resumeId + " not found in your resumes");
+        } catch (FeignException e) {
+            log.warn("resume-service call failed: {}", e.getMessage());
+            throw new ServiceUnavailableException("Resume service is unavailable, try again later");
+        }
+    }
+
+    /**
+     * The resume an existing application was sent with, read live. Also finds a resume the candidate
+     * has deleted since. Only used for applications made before resumes were copied at apply time.
+     */
+    public ResumeResponse submittedResume(Long candidateId, Long resumeId) {
+        try {
+            return resumeClient.byIdForCandidate(resumeId, candidateId, true);
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("The resume attached to this application is no longer available");
         } catch (FeignException e) {
             log.warn("resume-service call failed: {}", e.getMessage());
             throw new ServiceUnavailableException("Resume service is unavailable, try again later");

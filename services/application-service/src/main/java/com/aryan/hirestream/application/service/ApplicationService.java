@@ -47,6 +47,7 @@ public class ApplicationService {
     private final RemoteLookups remote;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final SubmittedResumes submittedResumes;
 
     /**
      * Checks done here that the reference skipped: the job must be OPEN and its deadline not
@@ -74,6 +75,7 @@ public class ApplicationService {
         a.setJobTitle(job.title());
         a.setCompanyName(job.companyName());
         a.setResumeId(resume.id());
+        a.setResumeSnapshot(submittedResumes.snapshot(resume));
         a.setCandidateEmail(candidateEmail);
         a.setCandidateName(remote.fullName(candidateId).orElseGet(() -> nameFrom(resume, candidateEmail)));
         a.setCoverLetter(req.coverLetter());

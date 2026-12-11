@@ -64,6 +64,13 @@ public class Application {
     @Column(nullable = false)
     private String candidateEmail;
 
+    /**
+     * The resume as it was at apply time (JSON of ResumeResponse). Null only for applications made
+     * before this column existed: those read the live resume instead.
+     */
+    @Column(columnDefinition = "text")
+    private String resumeSnapshot;
+
     // ---- what the candidate sent
     @Column(columnDefinition = "text")
     private String coverLetter;

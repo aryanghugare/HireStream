@@ -120,8 +120,23 @@ class ResumeServiceTest {
     @Test
     void internalLookupChecksTheCandidateWhenGiven() {
         resume(1, ME, true);
-        assertThat(service.internalGet(1L, ME).candidateId()).isEqualTo(ME);
-        assertThat(service.internalGet(1L, null).candidateId()).isEqualTo(ME);
-        assertThatThrownBy(() -> service.internalGet(1L, 99L)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(service.internalGet(1L, ME, false).candidateId()).isEqualTo(ME);
+        assertThat(service.internalGet(1L, null, false).candidateId()).isEqualTo(ME);
+        assertThatThrownBy(() -> service.internalGet(1L, 99L, false)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void deletedResumeIsStillReadableForExistingApplications() {
+        Resume deleted = new Resume();
+        deleted.setId(5L);
+        deleted.setCandidateId(ME);
+        deleted.setTitle("Old");
+        deleted.setActive(false);
+        when(repo.findByIdAndActiveTrue(5L)).thenReturn(Optional.empty());
+        when(repo.findById(5L)).thenReturn(Optional.of(deleted));
+
+        assertThatThrownBy(() -> service.internalGet(5L, ME, false)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(service.internalGet(5L, ME, true).id()).isEqualTo(5L);
+        assertThatThrownBy(() -> service.internalGet(5L, 99L, true)).isInstanceOf(ResourceNotFoundException.class);
     }
 }

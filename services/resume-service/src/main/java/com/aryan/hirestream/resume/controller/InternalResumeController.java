@@ -17,11 +17,15 @@ public class InternalResumeController {
 
     private final ResumeService resumeService;
 
-    /** ?candidateId= makes it also check ownership (404 if the resume is someone else's). */
+    /**
+     * ?candidateId= makes it also check ownership (404 if the resume is someone else's).
+     * ?includeDeleted=true also returns a resume its owner deleted (for applications sent with it).
+     */
     @GetMapping("/{resumeId}")
     public ResumeResponse get(@PathVariable Long resumeId,
-                                           @RequestParam(required = false) Long candidateId) {
-        return resumeService.internalGet(resumeId, candidateId);
+                              @RequestParam(required = false) Long candidateId,
+                              @RequestParam(defaultValue = "false") boolean includeDeleted) {
+        return resumeService.internalGet(resumeId, candidateId, includeDeleted);
     }
 
     @GetMapping("/default")

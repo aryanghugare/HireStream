@@ -6,6 +6,7 @@ import com.aryan.hirestream.application.dto.ReviewRequests.StatusChangeRequest;
 import com.aryan.hirestream.application.entity.Application;
 import com.aryan.hirestream.application.repository.ApplicationNoteRepository;
 import com.aryan.hirestream.application.repository.ApplicationRepository;
+import com.aryan.hirestream.common.dto.ResumeResponse;
 import com.aryan.hirestream.common.enums.ApplicationStatus;
 import com.aryan.hirestream.common.exception.BadRequestException;
 import com.aryan.hirestream.common.exception.ResourceNotFoundException;
@@ -15,7 +16,10 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 
 import static com.aryan.hirestream.common.enums.ApplicationStatus.*;
@@ -40,7 +44,8 @@ class ReviewServiceTest {
         noteRepo = mock(ApplicationNoteRepository.class);
         remote = mock(RemoteLookups.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new ReviewService(repo, noteRepo, remote, Clock.systemUTC(), events);
+        service = new ReviewService(repo, noteRepo, Clock.systemUTC(), events,
+                new SubmittedResumes(JsonMapper.builder().build(), remote));
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(noteRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
     }
@@ -117,10 +122,20 @@ class ReviewServiceTest {
     }
 
     @Test
-    void resumeIsReadForTheApplicationsCandidate() {
+    void resumeIsTheCopyTakenAtApplyTime() {
+        Application a = app(EMPLOYER, PENDING);
+        a.setResumeSnapshot(JsonMapper.builder().build().writeValueAsString(new ResumeResponse(3L, 7L, "As submitted",
+                null, null, null, null, true, null, List.of(), List.of(), List.of(), List.of(), List.of(), null, null)));
+
+        assertThat(service.resume(EMPLOYER, 1L).title()).isEqualTo("As submitted");
+        verifyNoInteractions(remote);   // later edits or deletion of the resume cannot change it
+    }
+
+    @Test
+    void applicationsWithoutACopyReadTheLiveResumeEvenIfDeleted() {
         app(EMPLOYER, PENDING);
         service.resume(EMPLOYER, 1L);
-        verify(remote).resumeOf(7L, 3L);
+        verify(remote).submittedResume(7L, 3L);
     }
 
     @Test

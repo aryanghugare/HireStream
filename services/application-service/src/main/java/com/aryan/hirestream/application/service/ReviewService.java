@@ -1,6 +1,5 @@
 package com.aryan.hirestream.application.service;
 
-import com.aryan.hirestream.application.client.RemoteLookups;
 import com.aryan.hirestream.application.dto.ApplicationResponse;
 import com.aryan.hirestream.application.dto.ReviewRequests.NoteRequest;
 import com.aryan.hirestream.application.dto.ReviewRequests.NoteResponse;
@@ -56,9 +55,9 @@ public class ReviewService {
 
     private final ApplicationRepository repository;
     private final ApplicationNoteRepository noteRepository;
-    private final RemoteLookups remote;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final SubmittedResumes submittedResumes;
 
     /** NEWEST = latest applications first; AI_SCORE = best AI match first (unscreened last). */
     public enum ReceivedSort { NEWEST, AI_SCORE }
@@ -105,13 +104,14 @@ public class ReviewService {
     }
 
     /**
-     * The resume attached to the application, even if it is PRIVATE: applying shares it with this employer.
-     * Read through resume-service's /internal API (the reference called the public API with a forged X-User-Id).
+     * The resume as submitted with the application, even if it is PRIVATE (applying shares it with this
+     * employer) and even if the candidate has edited or deleted it since.
+     * (The reference called resume-service's public API with a forged X-User-Id and showed the live resume.)
      */
     @Transactional(readOnly = true)
     public ResumeResponse resume(Long employerId, Long applicationId) {
         Application a = ownedByEmployer(employerId, applicationId);
-        return remote.resumeOf(a.getCandidateId(), a.getResumeId());
+        return submittedResumes.of(a);
     }
 
     @Transactional
