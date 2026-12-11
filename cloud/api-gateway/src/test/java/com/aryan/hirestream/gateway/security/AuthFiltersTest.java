@@ -11,7 +11,9 @@ import org.springframework.web.servlet.function.ServerRequest;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -21,7 +23,14 @@ class AuthFiltersTest {
     private static final String SECRET = "test-secret-that-is-definitely-longer-than-32-bytes";
     private static final SecretKey KEY = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
 
-    private final AuthFilters filters = new AuthFilters(new JwtService(SECRET));
+    /** user id -> status as user-service would report it; changed by tests. */
+    private final Map<Long, String> statuses = new HashMap<>(Map.of(42L, "ACTIVE"));
+    private boolean userServiceDown;
+
+    private final AuthFilters filters = new AuthFilters(new JwtService(SECRET), new AccountStatusChecker(id -> {
+        if (userServiceDown) throw new IllegalStateException("down");
+        return statuses.getOrDefault(id, AccountStatusChecker.MISSING);
+    }));
 
     private static String token(String role, long expiresInMs, SecretKey key) {
         return Jwts.builder()
@@ -103,5 +112,27 @@ class AuthFiltersTest {
     void shortSecretFailsAtStartup() {
         assertThatThrownBy(() -> new JwtService("too-short"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void suspendedOrDeletedAccountIsRejectedEvenWithAValidToken() {
+        String bearer = "Bearer " + token("ROLE_EMPLOYER", 60_000, KEY);
+
+        statuses.put(42L, "SUSPENDED");
+        assertThat(statusOf(() -> filters.authenticate(request(bearer, null)))).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void unknownUserIsRejected() {
+        statuses.clear();
+        assertThat(statusOf(() -> filters.authenticate(request("Bearer " + token("ROLE_EMPLOYER", 60_000, KEY), null))))
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void userServiceOutageDoesNotLockEveryoneOut() {
+        userServiceDown = true;
+        ServerRequest out = filters.authenticate(request("Bearer " + token("ROLE_EMPLOYER", 60_000, KEY), null));
+        assertThat(out.headers().firstHeader(AuthFilters.USER_ID)).isEqualTo("42");
     }
 }
