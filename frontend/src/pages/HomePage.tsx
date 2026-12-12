@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom'
 import { Bot, FileText, Search } from 'lucide-react'
+import { useAppSelector } from '@/app/hooks'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const HIGHLIGHTS = [
@@ -8,14 +11,24 @@ const HIGHLIGHTS = [
 ]
 
 export function HomePage() {
+  const user = useAppSelector((s) => s.auth.user)
+
   return (
     <div className="space-y-12">
       <section className="space-y-4 py-10 text-center">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Hiring, made smarter</h1>
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          {user ? `Welcome back, ${user.fullName.split(' ')[0]}` : 'Hiring, made smarter'}
+        </h1>
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
           HireStream connects candidates and employers, with AI to write better résumés and to screen
           applications fairly.
         </p>
+        {!user && (
+          <div className="flex justify-center gap-3">
+            <Button size="lg" asChild><Link to="/signup">Create a free account</Link></Button>
+            <Button size="lg" variant="outline" asChild><Link to="/login">Log in</Link></Button>
+          </div>
+        )}
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">

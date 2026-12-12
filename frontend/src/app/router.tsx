@@ -1,13 +1,45 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { GuestOnly, RequireAuth } from '@/features/auth/RequireAuth'
 import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+
+// Pages other than the home page are loaded on first visit (smaller first download).
+const loginPage = async () => ({ Component: (await import('@/pages/auth/LoginPage')).LoginPage })
+const signupPage = async () => ({ Component: (await import('@/pages/auth/SignupPage')).SignupPage })
+
+const roleHome = (title: string, items: string[]) => async () => {
+  const { RoleHomePage } = await import('@/pages/RoleHomePage')
+  return { Component: () => <RoleHomePage title={title} items={items} /> }
+}
 
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: 'login', lazy: loginPage },
+          { path: 'signup', lazy: signupPage },
+        ],
+      },
+      {
+        element: <RequireAuth roles={['ROLE_EMPLOYER']} />,
+        children: [
+          {
+            path: 'employer',
+            lazy: roleHome('Employer dashboard', ['Your company profile', 'Job postings', 'Applications with AI screening']),
+          },
+        ],
+      },
+      {
+        element: <RequireAuth roles={['ROLE_ADMIN']} />,
+        children: [
+          { path: 'admin', lazy: roleHome('Admin', ['Users', 'Company verification', 'Job categories, skills and tags']) },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
