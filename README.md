@@ -9,10 +9,10 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Backend: 8 services + gateway, registry, config server | ✅ Built, runs end to end locally |
 | AI features (Google Gemini) | ✅ Built |
 | Email notifications over Kafka | ✅ Built |
-| Frontend (React) | 🚧 Not started yet |
+| Frontend (React + TypeScript) | 🚧 In progress: app shell |
 | Semantic job matching (pgvector), Redis caching and rate limiting, CI, deployment | 🚧 Planned |
 
-Everything below describes what exists in this repository today. All features are available through the REST API; there is no UI yet.
+Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.
 
 ## Features
 
@@ -65,7 +65,7 @@ Everything below describes what exists in this repository today. All features ar
 | Messaging | Apache Kafka |
 | AI | Google Gemini (REST API) |
 | Email | Spring Mail, Mailpit as the local inbox |
-| Frontend (planned) | React, Redux Toolkit, React Router, Tailwind CSS, shadcn/ui |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Redux Toolkit (RTK Query), React Router, React Hook Form + Zod |
 | DevOps | Docker Compose for local infrastructure |
 
 ## Services
@@ -132,6 +132,15 @@ set -a; source docker/.env; set +a
 ./mvnw -pl services/user-service spring-boot:run      # and the same for any other service
 ```
 All API calls go through the gateway at `http://localhost:8080` (`/auth/signup`, `/auth/login`, then `Authorization: Bearer <token>`). Emails sent while developing appear in Mailpit at `http://localhost:8025`.
+
+### 4. Start the frontend
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev        # http://localhost:5173
+```
+See `frontend/README.md` for details.
 
 ### Ports
 | Component | Port | Database (host port) |
