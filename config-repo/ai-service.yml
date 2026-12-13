@@ -13,6 +13,6 @@ hirestream:
       # The "-lite" models reject this setting with HTTP 400: remove this line when using one.
       thinking-budget: 0
       connect-timeout: 5s
-      read-timeout: 30s
+      read-timeout: 60s   # cover letters are long; Gemini can take 30s+ when busy
 
 # Feign defaults (2s connect / 3s read) come from the shared application.yml.

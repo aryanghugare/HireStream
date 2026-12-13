@@ -8,6 +8,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -86,6 +87,11 @@ public class GeminiClient {
                     : "The AI request failed, please try again later");
         } catch (ResourceAccessException e) {
             log.warn("gemini op={} timed out or could not connect: {}", operation, e.getMessage());
+            throw new ServiceUnavailableException("The AI did not respond in time, please try again");
+        } catch (RestClientException e) {
+            // e.g. the read timeout hits while the body is still arriving: Spring then wraps the
+            // SocketTimeoutException in a plain RestClientException, which would otherwise become a 500
+            log.warn("gemini op={} failed while reading the answer: {}", operation, e.getMostSpecificCause().toString());
             throw new ServiceUnavailableException("The AI did not respond in time, please try again");
         }
         return extractText(operation, raw, (System.nanoTime() - started) / 1_000_000);
