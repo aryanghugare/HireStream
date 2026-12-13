@@ -10,6 +10,8 @@ const signupPage = async () => ({ Component: (await import('@/pages/auth/SignupP
 const jobsPage = async () => ({ Component: (await import('@/pages/jobs/JobsPage')).JobsPage })
 const jobDetailPage = async () => ({ Component: (await import('@/pages/jobs/JobDetailPage')).JobDetailPage })
 const savedJobsPage = async () => ({ Component: (await import('@/pages/jobs/SavedJobsPage')).SavedJobsPage })
+const applyPage = async () => ({ Component: (await import('@/pages/apply/ApplyPage')).ApplyPage })
+const myApplicationsPage = async () => ({ Component: (await import('@/pages/applications/MyApplicationsPage')).MyApplicationsPage })
 
 const roleHome = (title: string, items: string[]) => async () => {
   const { RoleHomePage } = await import('@/pages/RoleHomePage')
@@ -38,7 +40,11 @@ export const router = createBrowserRouter([
       },
       {
         element: <RequireAuth roles={['ROLE_JOB_SEEKER']} />,
-        children: [{ path: 'saved', lazy: savedJobsPage }],
+        children: [
+          { path: 'saved', lazy: savedJobsPage },
+          { path: 'jobs/:id/apply', lazy: applyPage },
+          { path: 'applications', lazy: myApplicationsPage },
+        ],
       },
       {
         element: <RequireAuth roles={['ROLE_EMPLOYER']} />,

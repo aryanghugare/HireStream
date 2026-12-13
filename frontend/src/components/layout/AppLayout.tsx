@@ -8,7 +8,7 @@ import type { UserRole } from '@/types/user'
 import { UserMenu } from './UserMenu'
 
 const NAV: Record<UserRole, { to: string; label: string }[]> = {
-  ROLE_JOB_SEEKER: [{ to: '/jobs', label: 'Jobs' }, { to: '/saved', label: 'Saved' }],
+  ROLE_JOB_SEEKER: [{ to: '/jobs', label: 'Jobs' }, { to: '/saved', label: 'Saved' }, { to: '/applications', label: 'Applications' }],
   ROLE_EMPLOYER: [{ to: '/employer', label: 'Dashboard' }, { to: '/jobs', label: 'Jobs' }],
   ROLE_ADMIN: [{ to: '/admin', label: 'Admin' }, { to: '/jobs', label: 'Jobs' }],
 }

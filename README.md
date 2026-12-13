@@ -9,7 +9,7 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Backend: 8 services + gateway, registry, config server | ✅ Built, runs end to end locally |
 | AI features (Google Gemini) | ✅ Built |
 | Email notifications over Kafka | ✅ Built |
-| Frontend (React + TypeScript) | 🚧 In progress: login, sign-up, job search and saved jobs done |
+| Frontend (React + TypeScript) | 🚧 In progress: login, sign-up, job search, saved jobs, apply flow and My applications done |
 | Semantic job matching (pgvector), Redis caching and rate limiting, CI, deployment | 🚧 Planned |
 
 Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.

@@ -5,6 +5,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAppSelector } from '@/app/hooks'
+import { ApplicationStatusBadge } from '@/components/ApplicationStatusBadge'
+import { useMyApplicationFor } from '@/features/applications/applicationsApi'
 import { useJobQuery } from '@/features/jobs/jobsApi'
 import { SaveJobButton } from '@/features/saved/SaveJobButton'
 import { errorMessage, errorStatus } from '@/lib/errors'
@@ -25,6 +28,8 @@ function Section({ title, text }: { title: string; text: string | null }) {
 export function JobDetailPage() {
   const id = Number(useParams().id)
   const { data: job, isLoading, error } = useJobQuery(id, { skip: !Number.isInteger(id) })
+  const isSeeker = useAppSelector((s) => s.auth.user?.role === 'ROLE_JOB_SEEKER')
+  const { application } = useMyApplicationFor(id, !isSeeker || !Number.isInteger(id))
 
   if (isLoading) return <Skeleton className="h-96 w-full" />
   if (!job) {
@@ -76,8 +81,18 @@ export function JobDetailPage() {
         <aside className="space-y-4">
           <Card>
             <CardContent className="space-y-4">
+              {isSeeker && application && (
+                <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+                  <div className="flex items-center justify-between">You applied <ApplicationStatusBadge status={application.status} /></div>
+                  <Link to="/applications" className="font-medium underline">See my applications</Link>
+                </div>
+              )}
               <div className="flex gap-2">
-                {/* The apply button is added with the apply flow. */}
+                {isSeeker && !application && (
+                  <Button className="flex-1" disabled={!open} asChild={open}>
+                    {open ? <Link to={`/jobs/${job.id}/apply`}>Apply now</Link> : <span>Closed</span>}
+                  </Button>
+                )}
                 <SaveJobButton jobId={job.id} withLabel />
               </div>
               <ul className="space-y-2 text-sm text-muted-foreground">
