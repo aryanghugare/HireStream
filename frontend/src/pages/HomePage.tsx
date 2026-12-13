@@ -23,12 +23,16 @@ export function HomePage() {
           HireStream connects candidates and employers, with AI to write better résumés and to screen
           applications fairly.
         </p>
-        {!user && (
-          <div className="flex justify-center gap-3">
-            <Button size="lg" asChild><Link to="/signup">Create a free account</Link></Button>
-            <Button size="lg" variant="outline" asChild><Link to="/login">Log in</Link></Button>
-          </div>
-        )}
+        <div className="flex justify-center gap-3">
+          {user ? (
+            <Button size="lg" asChild><Link to="/jobs">Browse jobs</Link></Button>
+          ) : (
+            <>
+              <Button size="lg" asChild><Link to="/signup">Create a free account</Link></Button>
+              <Button size="lg" variant="outline" asChild><Link to="/login">Log in</Link></Button>
+            </>
+          )}
+        </div>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">

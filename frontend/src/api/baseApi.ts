@@ -48,6 +48,6 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery,
-  tagTypes: [],
+  tagTypes: ['SavedJob', 'Application', 'Resume'],
   endpoints: () => ({}),
 })

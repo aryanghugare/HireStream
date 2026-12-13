@@ -61,6 +61,6 @@ export function homePathFor(role: UserRole | undefined): string {
     case 'ROLE_ADMIN':
       return '/admin'
     default:
-      return '/'
+      return '/jobs'
   }
 }

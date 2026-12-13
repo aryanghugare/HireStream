@@ -7,6 +7,9 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 // Pages other than the home page are loaded on first visit (smaller first download).
 const loginPage = async () => ({ Component: (await import('@/pages/auth/LoginPage')).LoginPage })
 const signupPage = async () => ({ Component: (await import('@/pages/auth/SignupPage')).SignupPage })
+const jobsPage = async () => ({ Component: (await import('@/pages/jobs/JobsPage')).JobsPage })
+const jobDetailPage = async () => ({ Component: (await import('@/pages/jobs/JobDetailPage')).JobDetailPage })
+const savedJobsPage = async () => ({ Component: (await import('@/pages/jobs/SavedJobsPage')).SavedJobsPage })
 
 const roleHome = (title: string, items: string[]) => async () => {
   const { RoleHomePage } = await import('@/pages/RoleHomePage')
@@ -24,6 +27,18 @@ export const router = createBrowserRouter([
           { path: 'login', lazy: loginPage },
           { path: 'signup', lazy: signupPage },
         ],
+      },
+      {
+        // Job search needs a login (the gateway requires a token for /api/jobs).
+        element: <RequireAuth />,
+        children: [
+          { path: 'jobs', lazy: jobsPage },
+          { path: 'jobs/:id', lazy: jobDetailPage },
+        ],
+      },
+      {
+        element: <RequireAuth roles={['ROLE_JOB_SEEKER']} />,
+        children: [{ path: 'saved', lazy: savedJobsPage }],
       },
       {
         element: <RequireAuth roles={['ROLE_EMPLOYER']} />,

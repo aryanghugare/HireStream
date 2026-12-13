@@ -1,6 +1,7 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useAppSelector } from '@/app/hooks'
 import type { UserRole } from '@/types/user'
+import { safeRedirect } from '@/lib/forms'
 import { homePathFor } from './authSlice'
 
 /**
@@ -22,8 +23,13 @@ export function RequireAuth({ roles }: { roles?: UserRole[] }) {
   return <Outlet />
 }
 
-/** Login and sign-up pages: a signed-in user is sent to their home page instead. */
+/**
+ * Login and sign-up pages: a signed-in user is sent on instead, to the page they came from
+ * (?from=...) or their home page. This also runs the moment login succeeds.
+ */
 export function GuestOnly() {
   const { token, user } = useAppSelector((s) => s.auth)
-  return token ? <Navigate to={homePathFor(user?.role)} replace /> : <Outlet />
+  const [params] = useSearchParams()
+  if (!token) return <Outlet />
+  return <Navigate to={safeRedirect(params.get('from')) ?? homePathFor(user?.role)} replace />
 }
