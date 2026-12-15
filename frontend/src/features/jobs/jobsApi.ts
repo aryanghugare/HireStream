@@ -1,6 +1,6 @@
 import { baseApi } from '@/api/baseApi'
 import type { ApiResponse, PageResponse } from '@/types/api'
-import type { Job, JobCategory, JobSearchParams, JobSkill } from '@/types/job'
+import type { Job, JobCategory, JobSearchParams, JobSkill, JobTag } from '@/types/job'
 
 /** Drops empty filters and joins lists, so the URL only carries what was chosen. */
 function searchQuery(params: JobSearchParams): Record<string, string | number> {
@@ -21,10 +21,12 @@ export const jobsApi = baseApi.injectEndpoints({
     searchJobs: build.query<PageResponse<Job>, JobSearchParams>({
       query: (params) => ({ url: '/api/jobs', params: searchQuery(params) }),
       transformResponse: (res: ApiResponse<PageResponse<Job>>) => res.data,
+      providesTags: ['EmployerJob'],   // refetched after an employer publishes, edits or closes a job
     }),
     job: build.query<Job, number>({
       query: (id) => `/api/jobs/${id}`,
       transformResponse: (res: ApiResponse<Job>) => res.data,
+      providesTags: ['EmployerJob'],
     }),
     jobCategories: build.query<JobCategory[], void>({
       query: () => '/api/job-categories',
@@ -36,7 +38,12 @@ export const jobsApi = baseApi.injectEndpoints({
       transformResponse: (res: ApiResponse<JobSkill[]>) => res.data,
       keepUnusedDataFor: 600,
     }),
+    jobTags: build.query<JobTag[], void>({
+      query: () => '/api/job-tags',
+      transformResponse: (res: ApiResponse<JobTag[]>) => res.data,
+      keepUnusedDataFor: 600,
+    }),
   }),
 })
 
-export const { useSearchJobsQuery, useJobQuery, useJobCategoriesQuery, useJobSkillsQuery } = jobsApi
+export const { useSearchJobsQuery, useJobQuery, useJobCategoriesQuery, useJobSkillsQuery, useJobTagsQuery } = jobsApi

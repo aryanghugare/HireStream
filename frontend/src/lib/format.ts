@@ -23,6 +23,21 @@ export function deadlinePassed(deadline: string | null | undefined, now = new Da
   return !!deadline && new Date(`${deadline}T23:59:59.999`) < now
 }
 
+/**
+ * AI drafts come back as Markdown, but job posts, résumés and cover letters are shown as plain text.
+ * Turns headings into plain lines, drops bold/italic markers and makes list items "• " bullets.
+ */
+export function markdownToPlain(text: string): string {
+  return text
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1$2')
+    .replace(/^[ \t]*[-*+][ \t]+/gm, '• ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** Compact amount: ₹12L for INR (lakhs), otherwise $120K. */
 function amount(value: number, currency: string): string {
   if (currency === 'INR') {

@@ -12,6 +12,9 @@ const jobDetailPage = async () => ({ Component: (await import('@/pages/jobs/JobD
 const savedJobsPage = async () => ({ Component: (await import('@/pages/jobs/SavedJobsPage')).SavedJobsPage })
 const myResumesPage = async () => ({ Component: (await import('@/pages/resumes/MyResumesPage')).MyResumesPage })
 const resumeEditorPage = async () => ({ Component: (await import('@/pages/resumes/ResumeEditorPage')).ResumeEditorPage })
+const employerDashboardPage = async () => ({ Component: (await import('@/pages/employer/EmployerDashboardPage')).EmployerDashboardPage })
+const companyFormPage = async () => ({ Component: (await import('@/pages/employer/CompanyFormPage')).CompanyFormPage })
+const jobFormPage = async () => ({ Component: (await import('@/pages/employer/JobFormPage')).JobFormPage })
 const applyPage = async () => ({ Component: (await import('@/pages/apply/ApplyPage')).ApplyPage })
 const myApplicationsPage = async () => ({ Component: (await import('@/pages/applications/MyApplicationsPage')).MyApplicationsPage })
 
@@ -53,10 +56,10 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth roles={['ROLE_EMPLOYER']} />,
         children: [
-          {
-            path: 'employer',
-            lazy: roleHome('Employer dashboard', ['Your company profile', 'Job postings', 'Applications with AI screening']),
-          },
+          { path: 'employer', lazy: employerDashboardPage },
+          { path: 'employer/company', lazy: companyFormPage },
+          { path: 'employer/jobs/new', lazy: jobFormPage },
+          { path: 'employer/jobs/:id/edit', lazy: jobFormPage },
         ],
       },
       {
