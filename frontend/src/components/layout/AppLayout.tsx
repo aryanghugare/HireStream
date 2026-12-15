@@ -9,7 +9,7 @@ import { UserMenu } from './UserMenu'
 
 const NAV: Record<UserRole, { to: string; label: string }[]> = {
   ROLE_JOB_SEEKER: [{ to: '/jobs', label: 'Jobs' }, { to: '/saved', label: 'Saved' }, { to: '/applications', label: 'Applications' }, { to: '/resumes', label: 'Résumés' }],
-  ROLE_EMPLOYER: [{ to: '/employer', label: 'Dashboard' }, { to: '/jobs', label: 'Jobs' }],
+  ROLE_EMPLOYER: [{ to: '/employer', label: 'Dashboard' }, { to: '/employer/applications', label: 'Applications' }, { to: '/jobs', label: 'Jobs' }],
   ROLE_ADMIN: [{ to: '/admin', label: 'Admin' }, { to: '/jobs', label: 'Jobs' }],
 }
 

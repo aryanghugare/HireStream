@@ -28,6 +28,64 @@ export interface Application {
   updatedAt: string
 }
 
+export type AiShortlistStatus = 'NOT_SCREENED' | 'AUTO_SHORTLISTED' | 'REVIEW_RECOMMENDED' | 'PENDING_REVIEW' | 'LOW_MATCH'
+
+/** The same application as the employer sees it: candidate and AI fields included. */
+export interface ReceivedApplication extends Application {
+  candidateId: number
+  candidateName: string | null
+  candidateEmail: string | null
+  starred: boolean
+  aiScore: number | null
+  aiShortlistStatus: AiShortlistStatus
+}
+
+/** AI screening result (ScreeningResponse). Scores are 0–100. */
+export interface Screening {
+  applicationId: number
+  score: number
+  skillsMatchScore: number
+  experienceMatchScore: number
+  educationMatchScore: number
+  shortlistStatus: AiShortlistStatus
+  matchedSkills: string[]
+  missingSkills: string[]
+  strengths: string[]
+  concerns: string[]
+  summary: string
+  model: string
+  screenedAt: string
+}
+
+export interface ApplicationNote {
+  id: number
+  authorId: number
+  content: string
+  createdAt: string
+}
+
+export const AI_STATUS_LABELS: Record<AiShortlistStatus, string> = {
+  NOT_SCREENED: 'Not screened',
+  AUTO_SHORTLISTED: 'Strong match',
+  REVIEW_RECOMMENDED: 'Good match',
+  PENDING_REVIEW: 'Possible match',
+  LOW_MATCH: 'Low match',
+}
+
+/**
+ * Status changes an employer may make, mirroring the backend (ReviewService.TRANSITIONS).
+ * Withdrawn is the candidate's own action; rejected and hired are final.
+ */
+export const NEXT_STATUSES: Record<ApplicationStatus, ApplicationStatus[]> = {
+  PENDING: ['REVIEWING', 'SHORTLISTED', 'REJECTED'],
+  REVIEWING: ['SHORTLISTED', 'REJECTED'],
+  SHORTLISTED: ['INTERVIEW_SCHEDULED', 'REJECTED'],
+  INTERVIEW_SCHEDULED: ['HIRED', 'REJECTED'],
+  REJECTED: [],
+  HIRED: [],
+  WITHDRAWN: [],
+}
+
 export interface ApplyRequest {
   jobId: number
   resumeId: number

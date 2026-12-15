@@ -15,6 +15,8 @@ const resumeEditorPage = async () => ({ Component: (await import('@/pages/resume
 const employerDashboardPage = async () => ({ Component: (await import('@/pages/employer/EmployerDashboardPage')).EmployerDashboardPage })
 const companyFormPage = async () => ({ Component: (await import('@/pages/employer/CompanyFormPage')).CompanyFormPage })
 const jobFormPage = async () => ({ Component: (await import('@/pages/employer/JobFormPage')).JobFormPage })
+const receivedApplicationsPage = async () => ({ Component: (await import('@/pages/employer/ReceivedApplicationsPage')).ReceivedApplicationsPage })
+const applicationReviewPage = async () => ({ Component: (await import('@/pages/employer/ApplicationReviewPage')).ApplicationReviewPage })
 const applyPage = async () => ({ Component: (await import('@/pages/apply/ApplyPage')).ApplyPage })
 const myApplicationsPage = async () => ({ Component: (await import('@/pages/applications/MyApplicationsPage')).MyApplicationsPage })
 
@@ -60,6 +62,8 @@ export const router = createBrowserRouter([
           { path: 'employer/company', lazy: companyFormPage },
           { path: 'employer/jobs/new', lazy: jobFormPage },
           { path: 'employer/jobs/:id/edit', lazy: jobFormPage },
+          { path: 'employer/applications', lazy: receivedApplicationsPage },
+          { path: 'employer/applications/:id', lazy: applicationReviewPage },
         ],
       },
       {

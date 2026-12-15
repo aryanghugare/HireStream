@@ -56,6 +56,11 @@ export function formatSalary(min: number | null, max: number | null, currency = 
   return min != null ? `From ${amount(min, currency)} a year` : `Up to ${amount(max!, currency)} a year`
 }
 
+/** One yearly amount, e.g. an expected salary: "₹12L a year". */
+export function formatYearly(value: number, currency = 'INR'): string {
+  return `${amount(value, currency)} a year`
+}
+
 /** "Pune, India" from the parts that are present. */
 export function formatPlace(...parts: (string | null | undefined)[]): string {
   return parts.filter(Boolean).join(', ')

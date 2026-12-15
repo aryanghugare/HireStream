@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
-import { Briefcase, Building2, Pencil, Plus, Send, Trash2, XCircle } from 'lucide-react'
+import { Briefcase, Building2, Inbox, Pencil, Plus, Send, Trash2, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { CompanyStatusBadge } from '@/components/CompanyStatusBadge'
 import { ConfirmButton } from '@/components/ConfirmButton'
@@ -71,6 +71,11 @@ function JobActions({ job }: { job: Job }) {
 
   return (
     <div className="flex flex-wrap justify-end gap-1">
+      {job.status !== 'DRAFT' && (
+        <Button variant="ghost" size="sm" asChild>
+          <Link to={`/employer/applications?jobId=${job.id}&sort=AI_SCORE`}><Inbox /> Applicants</Link>
+        </Button>
+      )}
       {job.status !== 'CLOSED' && (
         <Button variant="ghost" size="sm" asChild><Link to={`/employer/jobs/${job.id}/edit`}><Pencil /> Edit</Link></Button>
       )}
