@@ -32,16 +32,19 @@ export const jobsApi = baseApi.injectEndpoints({
       query: () => '/api/job-categories',
       transformResponse: (res: ApiResponse<JobCategory[]>) => res.data,
       keepUnusedDataFor: 600,   // metadata rarely changes
+      providesTags: ['Metadata'],
     }),
     jobSkills: build.query<JobSkill[], void>({
       query: () => '/api/job-skills',
       transformResponse: (res: ApiResponse<JobSkill[]>) => res.data,
       keepUnusedDataFor: 600,
+      providesTags: ['Metadata'],
     }),
     jobTags: build.query<JobTag[], void>({
       query: () => '/api/job-tags',
       transformResponse: (res: ApiResponse<JobTag[]>) => res.data,
       keepUnusedDataFor: 600,
+      providesTags: ['Metadata'],
     }),
   }),
 })

@@ -20,10 +20,11 @@ const applicationReviewPage = async () => ({ Component: (await import('@/pages/e
 const applyPage = async () => ({ Component: (await import('@/pages/apply/ApplyPage')).ApplyPage })
 const myApplicationsPage = async () => ({ Component: (await import('@/pages/applications/MyApplicationsPage')).MyApplicationsPage })
 
-const roleHome = (title: string, items: string[]) => async () => {
-  const { RoleHomePage } = await import('@/pages/RoleHomePage')
-  return { Component: () => <RoleHomePage title={title} items={items} /> }
-}
+const adminLayout = async () => ({ Component: (await import('@/pages/admin/AdminLayout')).AdminLayout })
+const adminCompaniesPage = async () => ({ Component: (await import('@/pages/admin/AdminCompaniesPage')).AdminCompaniesPage })
+const adminUsersPage = async () => ({ Component: (await import('@/pages/admin/AdminUsersPage')).AdminUsersPage })
+const adminJobsPage = async () => ({ Component: (await import('@/pages/admin/AdminJobsPage')).AdminJobsPage })
+const adminMetadataPage = async () => ({ Component: (await import('@/pages/admin/AdminMetadataPage')).AdminMetadataPage })
 
 export const router = createBrowserRouter([
   {
@@ -69,7 +70,16 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth roles={['ROLE_ADMIN']} />,
         children: [
-          { path: 'admin', lazy: roleHome('Admin', ['Users', 'Company verification', 'Job categories, skills and tags']) },
+          {
+            path: 'admin',
+            lazy: adminLayout,
+            children: [
+              { index: true, lazy: adminCompaniesPage },
+              { path: 'users', lazy: adminUsersPage },
+              { path: 'jobs', lazy: adminJobsPage },
+              { path: 'metadata', lazy: adminMetadataPage },
+            ],
+          },
         ],
       },
       { path: '*', element: <NotFoundPage /> },
