@@ -13,7 +13,12 @@ export const aiApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/api/ai/applications/cover-letter', method: 'POST', body }),
       transformResponse: (res: ApiResponse<AiText>) => res.data.content,
     }),
+    /** Professional summary for a résumé, written from its own sections. */
+    draftResumeSummary: build.mutation<string, { resumeId: number; targetJobTitle?: string }>({
+      query: (body) => ({ url: '/api/ai/resume/summary', method: 'POST', body }),
+      transformResponse: (res: ApiResponse<AiText>) => res.data.content,
+    }),
   }),
 })
 
-export const { useDraftCoverLetterMutation } = aiApi
+export const { useDraftCoverLetterMutation, useDraftResumeSummaryMutation } = aiApi

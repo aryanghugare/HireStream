@@ -10,6 +10,8 @@ const signupPage = async () => ({ Component: (await import('@/pages/auth/SignupP
 const jobsPage = async () => ({ Component: (await import('@/pages/jobs/JobsPage')).JobsPage })
 const jobDetailPage = async () => ({ Component: (await import('@/pages/jobs/JobDetailPage')).JobDetailPage })
 const savedJobsPage = async () => ({ Component: (await import('@/pages/jobs/SavedJobsPage')).SavedJobsPage })
+const myResumesPage = async () => ({ Component: (await import('@/pages/resumes/MyResumesPage')).MyResumesPage })
+const resumeEditorPage = async () => ({ Component: (await import('@/pages/resumes/ResumeEditorPage')).ResumeEditorPage })
 const applyPage = async () => ({ Component: (await import('@/pages/apply/ApplyPage')).ApplyPage })
 const myApplicationsPage = async () => ({ Component: (await import('@/pages/applications/MyApplicationsPage')).MyApplicationsPage })
 
@@ -44,6 +46,8 @@ export const router = createBrowserRouter([
           { path: 'saved', lazy: savedJobsPage },
           { path: 'jobs/:id/apply', lazy: applyPage },
           { path: 'applications', lazy: myApplicationsPage },
+          { path: 'resumes', lazy: myResumesPage },
+          { path: 'resumes/:id', lazy: resumeEditorPage },
         ],
       },
       {
