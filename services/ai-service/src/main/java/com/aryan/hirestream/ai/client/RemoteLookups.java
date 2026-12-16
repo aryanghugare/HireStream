@@ -34,6 +34,18 @@ public class RemoteLookups {
         }
     }
 
+    /** The candidate's default resume (used when they don't pick one). */
+    public ResumeResponse defaultResume(Long candidateId) {
+        try {
+            return resumeClient.defaultOf(candidateId);
+        } catch (FeignException.NotFound e) {
+            throw new ResourceNotFoundException("You have no resume yet: create one to get job recommendations");
+        } catch (FeignException e) {
+            log.warn("resume-service call failed: {}", e.getMessage());
+            throw new ServiceUnavailableException("Resume service is unavailable, try again later");
+        }
+    }
+
     /** A job visible to candidates: draft/closed jobs give 404 so their ids don't leak. */
     public JobResponse openJob(Long jobId) {
         JobResponse job;

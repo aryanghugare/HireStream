@@ -125,6 +125,13 @@ public class JobService {
                 pageRequest(page, size, sort)));
     }
 
+    /** Everything public search can return, newest first, without filters (ai-service indexing). */
+    @Transactional(readOnly = true)
+    public List<JobResponse> visible(int page, int size) {
+        JobSearchCriteria all = new JobSearchCriteria(null, null, null, null, null, null, null, null, null, null, null);
+        return search(all, page, size).content();
+    }
+
     /** Admin: every job in any status. */
     @Transactional(readOnly = true)
     public PageResponse<JobResponse> adminList(JobStatus status, int page, int size) {

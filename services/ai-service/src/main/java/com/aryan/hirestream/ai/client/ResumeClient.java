@@ -12,4 +12,8 @@ public interface ResumeClient {
     /** 404 unless the resume exists, is active and belongs to candidateId. */
     @GetMapping("/{resumeId}")
     ResumeResponse byIdForCandidate(@PathVariable("resumeId") Long resumeId, @RequestParam("candidateId") Long candidateId);
+
+    /** The candidate's default resume; 404 if they have none. */
+    @GetMapping("/default")
+    ResumeResponse defaultOf(@RequestParam("candidateId") Long candidateId);
 }

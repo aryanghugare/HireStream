@@ -10,7 +10,8 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | AI features (Google Gemini) | ✅ Built |
 | Email notifications over Kafka | ✅ Built |
 | Frontend (React + TypeScript) | ✅ Done: job seeker (search, saved jobs, apply, applications, résumé editor), employer (company, job posts, applicants with AI screening) and admin (company verification, users, jobs, categories, skills and tags) |
-| Semantic job matching (pgvector), Redis caching and rate limiting, CI, deployment | 🚧 Planned |
+| Semantic job matching (Gemini embeddings + pgvector) | ✅ Built |
+| Redis caching and rate limiting, CI, deployment | 🚧 Planned |
 
 Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.
 
@@ -40,6 +41,7 @@ Everything below describes what exists in this repository today. All features ar
 - Cover letter from a real job and the candidate's own résumé
 - Natural-language job search ("remote java jobs in Pune above 10 lakh" → search filters)
 - Automatic screening of every application (see below)
+- Semantic job matching: "Recommended for you" from the candidate's résumé and "Similar jobs" on each job page, found by meaning rather than keywords
 
 **Notifications**
 - Email to the candidate when an application's status changes, sent from Kafka events
@@ -53,6 +55,7 @@ Everything below describes what exists in this repository today. All features ar
 - **An application is a snapshot.** The job title, company name and the full résumé are copied into the application when the candidate applies. Editing or deleting the résumé later does not change what the employer sees.
 - **AI screening.** After an application is saved, screening runs in the background, so applying stays fast and still works if the AI is down. The model gives three part scores; the overall score (50% skills, 30% experience, 20% education) and the shortlist status are computed in code. Résumé text is treated as untrusted input, and contact details are never sent to the model. Failed screenings are retried by a scheduled job.
 - **Suspensions take effect quickly.** A suspended or deleted user is rejected at the gateway, and a suspended company's jobs disappear from search and stop taking applications, both within about 30 seconds (the status is cached for that long).
+- **Semantic matching (RAG retrieval).** Open jobs are turned into Gemini embeddings (768 numbers each) and stored in PostgreSQL with pgvector and an HNSW index. A résumé is embedded the same way and the nearest jobs by cosine similarity are returned. A scheduled sync re-embeds only jobs whose text changed (tracked by a hash) and drops closed ones; résumé vectors are cached the same way. Results are re-checked against the job service, so a job closed since the last sync never shows up.
 - **Status emails.** A status change is published to Kafka only after the database transaction commits; the notification service turns the event into an email.
 
 ## Tech Stack
@@ -61,7 +64,7 @@ Everything below describes what exists in this repository today. All features ar
 |---|---|
 | Backend | Java 21, Spring Boot 4, Spring Cloud 2025.1 (Eureka, Config Server, Gateway Server MVC, OpenFeign) |
 | Security | JWT (jjwt) verified at the gateway, BCrypt password hashing, role checks in each service |
-| Data | PostgreSQL 16 (database per service), Spring Data JPA |
+| Data | PostgreSQL 16 (database per service), Spring Data JPA, pgvector for embeddings |
 | Messaging | Apache Kafka |
 | AI | Google Gemini (REST API) |
 | Email | Spring Mail, Mailpit as the local inbox |
@@ -81,7 +84,7 @@ Everything below describes what exists in this repository today. All features ar
 | Resume Service | Résumés and their sections |
 | Application Service | Applications, hiring pipeline, notes, AI screening results |
 | Preference Service | Saved jobs |
-| AI Service | All Gemini calls (no database) |
+| AI Service | All Gemini calls; job and résumé embeddings for semantic matching |
 | Notification Service | Emails from Kafka events |
 
 ## API overview
@@ -99,7 +102,7 @@ All paths are relative to the gateway, `http://localhost:8080`. Everything excep
 | Applications (candidate) | `POST /api/applications`, `GET /api/applications/my`, `GET /api/applications/{id}`, `PATCH /api/applications/{id}/withdraw` |
 | Applications (employer) | `GET /api/applications/received`, and under `/api/applications/received/{id}`: `status`, `star`, `notes`, `resume`, `screening` |
 | Saved jobs | `POST`, `DELETE /api/preferences/saved-jobs/{jobId}`, `GET /api/preferences/saved-jobs`, `GET /api/preferences/saved-jobs/ids` |
-| AI | `/api/ai/resume/*`, `/api/ai/jobs/*`, `/api/ai/applications/cover-letter`, `/api/ai/search`, `GET /api/ai/status` |
+| AI | `/api/ai/resume/*`, `/api/ai/jobs/*`, `/api/ai/applications/cover-letter`, `/api/ai/search`, `/api/ai/match/jobs` (+ `/{jobId}/similar`), `GET /api/ai/status` |
 | Admin | `/api/admin/users`, `/api/admin/companies`, `/api/admin/jobs`, `/api/admin/job-categories`, `/api/admin/job-skills`, `/api/admin/job-tags` |
 
 ## Getting Started
@@ -154,7 +157,7 @@ See `frontend/README.md` for details.
 | Resume Service | 8084 | `hirestream_resume` (5444) |
 | Application Service | 8085 | `hirestream_application` (5445) |
 | Preference Service | 8086 | `hirestream_preference` (5446) |
-| AI Service | 8087 | — |
+| AI Service | 8087 | `hirestream_ai` (5447, pgvector) |
 | Notification Service | 8088 | — |
 | Kafka | 9092 | — |
 | Mailpit (dev email inbox) | 8025 (web), 1025 (SMTP) | — |
@@ -165,7 +168,8 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 | Variable | Default | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | empty | Enables the AI features |
-| `GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model used for every AI call |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model used for text generation |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding model for job matching |
 | `APP_TIME_ZONE` | `Asia/Kolkata` | Time zone in which application deadlines are judged |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend origins the gateway accepts |
 

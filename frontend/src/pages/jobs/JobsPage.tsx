@@ -4,7 +4,9 @@ import { EmptyState } from '@/components/EmptyState'
 import { NativeSelect } from '@/components/form/NativeSelect'
 import { Pagination } from '@/components/Pagination'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAppSelector } from '@/app/hooks'
 import { useSearchJobsQuery } from '@/features/jobs/jobsApi'
+import { RecommendedJobs } from '@/features/matching/MatchLists'
 import { errorMessage } from '@/lib/errors'
 import type { ExperienceLevel, JobSearchParams, JobType, WorkMode } from '@/types/job'
 import { JobCard } from './JobCard'
@@ -39,6 +41,7 @@ export function JobsPage() {
   const [url, setUrl] = useSearchParams()
   const params = paramsFromUrl(url)
   const { data, isFetching, isLoading, error } = useSearchJobsQuery(params)
+  const isSeeker = useAppSelector((s) => s.auth.user?.role === 'ROLE_JOB_SEEKER')
 
   /** Any filter change starts again from the first page. */
   const update = (updates: Record<string, string | undefined>) => {
@@ -61,7 +64,8 @@ export function JobsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-        <aside>
+        <aside className="space-y-4">
+          {isSeeker && <RecommendedJobs />}
           <JobFilters key={['keyword', 'city', 'minSalary'].map((k) => url.get(k) ?? '').join('|')}
                       params={url} onChange={update} />
         </aside>

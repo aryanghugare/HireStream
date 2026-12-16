@@ -9,6 +9,7 @@ import { useAppSelector } from '@/app/hooks'
 import { ApplicationStatusBadge } from '@/components/ApplicationStatusBadge'
 import { useMyApplicationFor } from '@/features/applications/applicationsApi'
 import { useJobQuery } from '@/features/jobs/jobsApi'
+import { SimilarJobs } from '@/features/matching/MatchLists'
 import { SaveJobButton } from '@/features/saved/SaveJobButton'
 import { errorMessage, errorStatus } from '@/lib/errors'
 import { deadlinePassed, formatDate, timeAgo } from '@/lib/format'
@@ -111,6 +112,7 @@ export function JobDetailPage() {
               {job.tags.map((t) => <Badge key={t.id} variant="outline">#{t.name}</Badge>)}
             </div>
           )}
+          {open && <SimilarJobs jobId={job.id} />}
         </aside>
       </div>
     </div>

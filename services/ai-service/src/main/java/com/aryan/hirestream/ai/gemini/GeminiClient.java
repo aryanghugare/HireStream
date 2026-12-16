@@ -48,6 +48,82 @@ public class GeminiClient {
         return props.model();
     }
 
+    /**
+     * Embeds texts in ONE batch call (batchEmbedContents). Vectors are scaled to length 1:
+     * Gemini only normalises the full 3072-dimension output, and unit vectors make cosine
+     * similarity a plain dot product.
+     */
+    public List<float[]> embed(String operation, String model, int dimensions, EmbeddingTask task, List<String> texts) {
+        if (!props.configured()) {
+            throw new ServiceUnavailableException("AI features are not configured on this server");
+        }
+        if (texts.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, Object>> requests = texts.stream().map(t -> Map.<String, Object>of(
+                "model", "models/" + model,
+                "content", Map.of("parts", List.of(Map.of("text", t))),
+                "taskType", task.name(),
+                "outputDimensionality", dimensions)).toList();
+        long started = System.nanoTime();
+        String raw;
+        try {
+            raw = http.post()
+                    .uri("/v1beta/models/{model}:batchEmbedContents", model)
+                    .header("x-goog-api-key", props.apiKey())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(json.writeValueAsString(Map.of("requests", requests)))
+                    .retrieve()
+                    .body(String.class);
+        } catch (RestClientResponseException e) {
+            log.warn("gemini op={} failed: HTTP {} {}", operation, e.getStatusCode().value(), e.getResponseBodyAsString());
+            throw new ServiceUnavailableException(e.getStatusCode().value() == HttpStatus.TOO_MANY_REQUESTS.value()
+                    ? "The AI is busy right now, please try again in a minute"
+                    : "The AI request failed, please try again later");
+        } catch (RestClientException e) {
+            log.warn("gemini op={} timed out or could not connect: {}", operation, e.getMostSpecificCause().toString());
+            throw new ServiceUnavailableException("The AI did not respond in time, please try again");
+        }
+        List<float[]> vectors = parseEmbeddings(raw, texts.size(), dimensions);
+        log.info("gemini op={} model={} latencyMs={} texts={}", operation, model,
+                (System.nanoTime() - started) / 1_000_000, texts.size());
+        return vectors;
+    }
+
+    List<float[]> parseEmbeddings(String raw, int expected, int dimensions) {
+        JsonNode embeddings;
+        try {
+            embeddings = json.readTree(raw).path("embeddings");
+        } catch (JacksonException e) {
+            throw new ServiceUnavailableException("The AI returned an unexpected answer, please try again");
+        }
+        if (!embeddings.isArray() || embeddings.size() != expected) {
+            throw new ServiceUnavailableException("The AI returned an unexpected answer, please try again");
+        }
+        List<float[]> out = new java.util.ArrayList<>(expected);
+        for (JsonNode e : embeddings) {
+            JsonNode values = e.path("values");
+            if (values.size() != dimensions) {
+                throw new ServiceUnavailableException("The AI returned an unexpected answer, please try again");
+            }
+            float[] v = new float[dimensions];
+            for (int i = 0; i < dimensions; i++) {
+                v[i] = (float) values.get(i).asDouble();
+            }
+            out.add(normalize(v));
+        }
+        return out;
+    }
+
+    static float[] normalize(float[] v) {
+        double sum = 0;
+        for (float x : v) sum += x * x;
+        if (sum == 0) return v;
+        float inv = (float) (1 / Math.sqrt(sum));
+        for (int i = 0; i < v.length; i++) v[i] *= inv;
+        return v;
+    }
+
     /** Free text (markdown or plain). */
     public String generateText(String operation, String systemInstruction, String prompt, GenerationOptions options) {
         return call(operation, systemInstruction, prompt, options, false);

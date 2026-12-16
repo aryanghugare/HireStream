@@ -27,6 +27,16 @@ public class InternalJobController {
         return jobService.getAny(jobId);
     }
 
+    /**
+     * The jobs job seekers can see right now (open, deadline not passed, company in good standing),
+     * page by page. Used by ai-service to keep its job index for semantic matching up to date.
+     */
+    @GetMapping("/visible")
+    public List<JobResponse> visible(@RequestParam(defaultValue = "0") int page,
+                                     @RequestParam(defaultValue = "50") int size) {
+        return jobService.visible(page, size);
+    }
+
     /** Batch lookup, e.g. a page of saved jobs with ONE call. Unknown ids are left out of the result. */
     @GetMapping
     public List<JobResponse> byIds(@RequestParam List<Long> ids) {

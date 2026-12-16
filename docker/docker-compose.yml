@@ -65,6 +65,15 @@ services:
     ports: ["127.0.0.1:5446:5432"]
     volumes: [preference-db-data:/var/lib/postgresql/data]
 
+  # Vector store for ai-service (job matching). pgvector = Postgres + the "vector" extension.
+  ai-db:
+    <<: *postgres
+    image: pgvector/pgvector:pg16
+    container_name: hirestream-ai-db
+    environment: { <<: *pg-env, POSTGRES_DB: hirestream_ai }
+    ports: ["127.0.0.1:5447:5432"]
+    volumes: [ai-db-data:/var/lib/postgresql/data]
+
   # ---------------- Kafka (KRaft mode, no Zookeeper) ----------------
   kafka:
     image: apache/kafka:4.1.1
@@ -114,4 +123,5 @@ volumes:
   resume-db-data:
   application-db-data:
   preference-db-data:
+  ai-db-data:
   kafka-data:
