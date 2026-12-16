@@ -184,6 +184,7 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 ```bash
 ./mvnw verify
 ```
+146 unit tests (JUnit 5, Mockito, AssertJ) across the gateway and every service. The Gemini client is tested against a small local HTTP server standing in for Gemini (answers, code fences, 429, 500, timeouts, embeddings).
 
 ## Known limitations
 
@@ -193,4 +194,4 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 - Job search requires a login.
 - Database tables are created by Hibernate (`ddl-auto: update`); there are no migrations yet.
 - A status-change event can be lost if the application service stops right after the database commit (no outbox yet).
-- The AI service, the preference service and the screening flow have been verified by running them, but do not have unit tests yet.
+- There are unit tests only (no integration tests with real databases, Kafka or Redis yet); those parts were checked by running the whole system.
