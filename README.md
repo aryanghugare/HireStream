@@ -1,5 +1,7 @@
 # HireStream
 
+[![CI](https://github.com/aryanghugare/HireStream/actions/workflows/ci.yml/badge.svg)](https://github.com/aryanghugare/HireStream/actions/workflows/ci.yml)
+
 An AI-powered job portal built as Java microservices. Candidates search and apply for jobs with their résumés, employers post jobs and review applicants with AI-assisted screening, and admins manage users, companies and job metadata.
 
 ## Status
@@ -12,7 +14,8 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Frontend (React + TypeScript) | ✅ Done: job seeker (search, saved jobs, apply, applications, résumé editor), employer (company, job posts, applicants with AI screening) and admin (company verification, users, jobs, categories, skills and tags) |
 | Semantic job matching (Gemini embeddings + pgvector) | ✅ Built |
 | Redis: rate limiting at the gateway, cache for job metadata | ✅ Built |
-| CI, deployment | 🚧 Planned |
+| CI (GitHub Actions: backend tests, frontend lint + build) | ✅ Built |
+| Deployment | 🚧 Planned |
 
 Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.
 
@@ -73,7 +76,7 @@ Everything below describes what exists in this repository today. All features ar
 | AI | Google Gemini (REST API) |
 | Email | Spring Mail, Mailpit as the local inbox |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Redux Toolkit (RTK Query), React Router, React Hook Form + Zod |
-| DevOps | Docker Compose for local infrastructure |
+| DevOps | Docker Compose for local infrastructure, GitHub Actions CI |
 
 ## Services
 
