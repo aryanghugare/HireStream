@@ -1,5 +1,7 @@
 package com.aryan.hirestream.gateway.config;
 
+import com.aryan.hirestream.gateway.ratelimit.RateLimiter;
+import com.aryan.hirestream.gateway.ratelimit.RateLimiter.Bucket;
 import com.aryan.hirestream.gateway.security.AuthFilters;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,9 +27,11 @@ public class RouteConfig {
     enum Access { PUBLIC, AUTHENTICATED, ADMIN }
 
     private final AuthFilters auth;
+    private final RateLimiter rateLimiter;
 
-    public RouteConfig(AuthFilters auth) {
+    public RouteConfig(AuthFilters auth, RateLimiter rateLimiter) {
         this.auth = auth;
+        this.rateLimiter = rateLimiter;
     }
 
     @Bean
@@ -92,11 +96,17 @@ public class RouteConfig {
 
     @Bean
     public RouterFunction<ServerResponse> aiRoutes() {
-        return serviceRoute("ai", "ai-service", Access.AUTHENTICATED, path("/api/ai/**"));
+        return serviceRoute("ai", "ai-service", Access.AUTHENTICATED, path("/api/ai/**"), Bucket.AI);
+    }
+
+    /** Public routes (login, register) are limited per IP, the rest per user. */
+    private RouterFunction<ServerResponse> serviceRoute(String id, String serviceId, Access access,
+                                                        RequestPredicate predicate) {
+        return serviceRoute(id, serviceId, access, predicate, access == Access.PUBLIC ? Bucket.AUTH : Bucket.API);
     }
 
     private RouterFunction<ServerResponse> serviceRoute(String id, String serviceId, Access access,
-                                                        RequestPredicate predicate) {
+                                                        RequestPredicate predicate, Bucket bucket) {
         // Filters run in the order they are added.
         RouterFunctions.Builder builder = route(id)
                 .route(predicate, http())
@@ -109,6 +119,8 @@ public class RouteConfig {
         if (access == Access.ADMIN) {
             builder = builder.before(auth::requireAdmin);
         }
+        // after authenticate(), so the per-user buckets know who is calling
+        builder = builder.before(rateLimiter.filter(bucket));
         // last: only authorised requests get as far as looking the service up in Eureka
         return builder.filter(lb(serviceId)).build();
     }

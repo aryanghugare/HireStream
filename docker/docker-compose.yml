@@ -74,6 +74,23 @@ services:
     ports: ["127.0.0.1:5447:5432"]
     volumes: [ai-db-data:/var/lib/postgresql/data]
 
+  # ---------------- Redis ----------------
+  # Rate limiting at the gateway and a shared cache (job metadata). No persistence needed:
+  # losing it only resets counters and empties the cache.
+  redis:
+    image: redis:7.4-alpine
+    container_name: hirestream-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 160m
+    networks: [hirestream-net]
+
   # ---------------- Kafka (KRaft mode, no Zookeeper) ----------------
   kafka:
     image: apache/kafka:4.1.1

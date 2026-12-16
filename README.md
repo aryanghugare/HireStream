@@ -11,7 +11,8 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Email notifications over Kafka | ✅ Built |
 | Frontend (React + TypeScript) | ✅ Done: job seeker (search, saved jobs, apply, applications, résumé editor), employer (company, job posts, applicants with AI screening) and admin (company verification, users, jobs, categories, skills and tags) |
 | Semantic job matching (Gemini embeddings + pgvector) | ✅ Built |
-| Redis caching and rate limiting, CI, deployment | 🚧 Planned |
+| Redis: rate limiting at the gateway, cache for job metadata | ✅ Built |
+| CI, deployment | 🚧 Planned |
 
 Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.
 
@@ -56,6 +57,8 @@ Everything below describes what exists in this repository today. All features ar
 - **AI screening.** After an application is saved, screening runs in the background, so applying stays fast and still works if the AI is down. The model gives three part scores; the overall score (50% skills, 30% experience, 20% education) and the shortlist status are computed in code. Résumé text is treated as untrusted input, and contact details are never sent to the model. Failed screenings are retried by a scheduled job.
 - **Suspensions take effect quickly.** A suspended or deleted user is rejected at the gateway, and a suspended company's jobs disappear from search and stop taking applications, both within about 30 seconds (the status is cached for that long).
 - **Semantic matching (RAG retrieval).** Open jobs are turned into Gemini embeddings (768 numbers each) and stored in PostgreSQL with pgvector and an HNSW index. A résumé is embedded the same way and the nearest jobs by cosine similarity are returned. A scheduled sync re-embeds only jobs whose text changed (tracked by a hash) and drops closed ones; résumé vectors are cached the same way. Results are re-checked against the job service, so a job closed since the last sync never shows up.
+- **Rate limiting.** The gateway counts requests in Redis per one-minute window: login and register per IP (20), AI endpoints per user (30, each call costs money), other API calls per user (300). Over the limit it answers 429 with `Retry-After`. Counting is one atomic Lua script, so several gateway instances share the limits. If Redis is down, requests go through (fail open).
+- **Caching.** Categories, skills and tags (loaded on almost every page) are cached in Redis for an hour; every admin change clears the cache after the database commit. If Redis is down, the database answers.
 - **Status emails.** A status change is published to Kafka only after the database transaction commits; the notification service turns the event into an email.
 
 ## Tech Stack
@@ -66,6 +69,7 @@ Everything below describes what exists in this repository today. All features ar
 | Security | JWT (jjwt) verified at the gateway, BCrypt password hashing, role checks in each service |
 | Data | PostgreSQL 16 (database per service), Spring Data JPA, pgvector for embeddings |
 | Messaging | Apache Kafka |
+| Cache / rate limiting | Redis 7 (Spring Data Redis, Spring Cache) |
 | AI | Google Gemini (REST API) |
 | Email | Spring Mail, Mailpit as the local inbox |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Redux Toolkit (RTK Query), React Router, React Hook Form + Zod |
@@ -160,6 +164,7 @@ See `frontend/README.md` for details.
 | AI Service | 8087 | `hirestream_ai` (5447, pgvector) |
 | Notification Service | 8088 | — |
 | Kafka | 9092 | — |
+| Redis | 6379 | — |
 | Mailpit (dev email inbox) | 8025 (web), 1025 (SMTP) | — |
 
 Service-to-service endpoints live under `/internal/**` and are never routed by the gateway.
@@ -171,6 +176,8 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model used for text generation |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding model for job matching |
 | `APP_TIME_ZONE` | `Asia/Kolkata` | Time zone in which application deadlines are judged |
+| `RATE_LIMIT_ENABLED` | `true` | Turns the gateway rate limits on or off (limits are in `config-repo/api-gateway.yml`) |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis used for rate limiting and caching |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Frontend origins the gateway accepts |
 
 ### Tests
@@ -181,7 +188,7 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 ## Known limitations
 
 - Services trust the `X-User-*` headers, so only the gateway may be reachable from outside; service ports must stay private when deployed.
-- No rate limiting yet on login or the AI endpoints.
+- Rate limits count by the connecting IP; behind a proxy, `server.forward-headers-strategy` must be set so the real client IP is used.
 - No email verification, password reset or logout; a token is valid for 24 hours.
 - Job search requires a login.
 - Database tables are created by Hibernate (`ddl-auto: update`); there are no migrations yet.

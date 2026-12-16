@@ -1,5 +1,7 @@
 package com.aryan.hirestream.gateway.error;
 
+import com.aryan.hirestream.gateway.ratelimit.TooManyRequestsException;
+import org.springframework.http.HttpHeaders;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -37,6 +39,15 @@ public class GatewayExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> handleResponseStatus(ResponseStatusException ex, HttpServletRequest req) {
         return build(ex.getStatusCode(), ex.getReason(), req);
+    }
+
+    /** Rate limit hit: 429 plus Retry-After so clients know when to try again. */
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<Map<String, Object>> handleTooMany(TooManyRequestsException ex, HttpServletRequest req) {
+        ResponseEntity<Map<String, Object>> res = build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), req);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .body(res.getBody());
     }
 
     private ResponseEntity<Map<String, Object>> build(HttpStatusCode status, String message, HttpServletRequest req) {

@@ -14,3 +14,6 @@ spring:
       hibernate:
         # Load skills/tags for a whole page of jobs in a few IN (...) queries, not 2 queries per job (N+1).
         default_batch_fetch_size: 50
+
+# The Redis cache is optional (errors fall back to the database), so it must not mark the service DOWN.
+management.health.redis.enabled: false

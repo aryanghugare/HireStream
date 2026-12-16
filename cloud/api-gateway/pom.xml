@@ -33,6 +33,12 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Redis: rate-limit counters shared by all gateway instances -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- JWT parsing/verification (versions managed in the root POM) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
