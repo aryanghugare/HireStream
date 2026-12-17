@@ -23,9 +23,11 @@ spring.kafka:
       delivery.timeout.ms: 30000    # keep retrying for up to 30s, then report failure (must be >= linger.ms + request.timeout.ms)
       max.block.ms: 5000            # don't block the request thread long if Kafka is down
 
-# ai-service calls Gemini, which can take several seconds (its own Gemini timeout is 30s)
+# ai-service calls Gemini, which can take a long time when busy (its Gemini read timeout is 60s).
+# Wait longer than that, or a screening that succeeds late is paid for and then thrown away.
+# Screening runs in the background, so applying stays fast either way.
 spring.cloud.openfeign.client.config.ai-service:
-  read-timeout: 40000
+  read-timeout: 70000
 
 hirestream:
   screening:
