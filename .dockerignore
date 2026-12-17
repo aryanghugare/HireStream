@@ -1,0 +1,11 @@
+# Keep the Java build context small; the frontend has its own Dockerfile.
+**/target/
+frontend/
+.git/
+.github/
+.idea/
+**/*.iml
+docker/.env
+**/.env
+PROGRESS.md
+REBUILD_PLAN.md
