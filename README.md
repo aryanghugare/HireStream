@@ -15,9 +15,19 @@ An AI-powered job portal built as Java microservices. Candidates search and appl
 | Semantic job matching (Gemini embeddings + pgvector) | ✅ Built |
 | Redis: rate limiting at the gateway, cache for job metadata | ✅ Built |
 | CI (GitHub Actions: backend tests, frontend lint + build) | ✅ Built |
-| Deployment | 🚧 Planned |
+| Docker images + one-command full stack | ✅ Built |
+| Measured numbers (latency, AI cost) | ✅ See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| Live deployment | 🚧 Not yet: steps are under [Deploying](#deploying) |
 
-Everything below describes what exists in this repository today. All features are available through the REST API; the web app in `frontend/` is being built.
+Everything below describes what exists in this repository today.
+
+### Numbers (full Docker stack on a laptop, 127 jobs, 16 concurrent users)
+- Job search p95 **~200 ms**, job details p95 **39 ms**, Redis-cached lists p95 **38 ms**, 0 errors in 2,500 requests
+- Semantic job matching (pgvector) p95 **390 ms**
+- AI screening of one application: ~560 input + ~225 output tokens = **~$0.003** (about 350 screenings per US dollar)
+- **146** unit tests, run by CI on every push
+
+Details and how to re-run: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Features
 
@@ -50,6 +60,66 @@ Everything below describes what exists in this repository today. All features ar
 **Notifications**
 - Email to the candidate when an application's status changes, sent from Kafka events
 
+## Architecture
+
+```mermaid
+flowchart LR
+    U([Browser]) --> W["web<br/>nginx + React app"]
+    W -- "/api, /auth" --> G["API Gateway<br/>JWT · account check · rate limit"]
+    G -. "rate-limit counters" .-> R[(Redis)]
+    G --> US[User] & CS[Company] & JS[Job] & RS[Resume] & AS[Application] & PS[Preference] & AI[AI]
+    JS -. "cache" .-> R
+    US --> UDB[(Postgres)]
+    CS --> CDB[(Postgres)]
+    JS --> JDB[(Postgres)]
+    RS --> RDB[(Postgres)]
+    AS --> ADB[(Postgres)]
+    PS --> PDB[(Postgres)]
+    AI --> VDB[("Postgres<br/>+ pgvector")]
+    AI --> GM{{Google Gemini}}
+    AS -- "application.status.changed" --> K[[Kafka]]
+    K --> NS[Notification] --> M([Email])
+    SR["Service Registry<br/>(Eureka)"] ~~~ CF["Config Server<br/>(config-repo)"]
+```
+
+Every service registers with Eureka and reads its settings from the config server. Services call each other with OpenFeign on `/internal/**` paths, which the gateway never exposes. Only the web container has a public port.
+
+### AI flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Candidate
+    participant AS as Application Service
+    participant AI as AI Service
+    participant G as Gemini
+    actor E as Employer
+    C->>AS: Apply (job + résumé)
+    AS->>AS: Save application + résumé snapshot
+    AS-->>C: 201 Created (does not wait for the AI)
+    AS->>AI: Screen (after commit, in the background)
+    AI->>AI: Prompt from job + résumé<br/>(no contact details, résumé marked untrusted)
+    AI->>G: generateContent (JSON mode)
+    G-->>AI: Skills / experience / education scores
+    AI->>AI: Overall = 50/30/20 weighted in code,<br/>keep only skills the job asks for AND the résumé lists
+    AI-->>AS: Score + shortlist status
+    Note over AS: If the AI fails: stays "not screened",<br/>a scheduled job retries later
+    E->>AS: List applicants sorted by AI score
+```
+
+```mermaid
+flowchart LR
+    subgraph Index ["Every 10 minutes"]
+        J[Open jobs from Job Service] --> H{Text changed?}
+        H -- yes --> EM[Gemini embedding<br/>768 numbers] --> V[(pgvector)]
+        H -- no --> SK[skip]
+    end
+    subgraph Match ["Recommended for you"]
+        R[Candidate's résumé] --> RE[Embedding<br/>cached by hash] --> Q[Nearest jobs<br/>cosine, HNSW index]
+        V --> Q --> F[Re-check still open] --> UI[Top matches with %]
+    end
+```
+
 ## How it works
 
 - **One entry point.** Every request goes through the API Gateway. It verifies the JWT, checks that the account is still active, and passes the user's id, email and role to the services in `X-User-*` headers. Headers of that name sent by a client are removed first.
@@ -76,7 +146,7 @@ Everything below describes what exists in this repository today. All features ar
 | AI | Google Gemini (REST API) |
 | Email | Spring Mail, Mailpit as the local inbox |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui, Redux Toolkit (RTK Query), React Router, React Hook Form + Zod |
-| DevOps | Docker Compose for local infrastructure, GitHub Actions CI |
+| DevOps | Docker (multi-stage images), Docker Compose, nginx, GitHub Actions CI |
 
 ## Services
 
@@ -114,8 +184,18 @@ All paths are relative to the gateway, `http://localhost:8080`. Everything excep
 
 ## Getting Started
 
+### Quick start: everything in Docker
+Only Docker is needed.
+```bash
+cp docker/.env.example docker/.env      # set DB_PASSWORD, JWT_SECRET, admin login, GEMINI_API_KEY
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.app.yml --env-file docker/.env up -d --build
+```
+Open http://localhost (set `APP_PORT=8090` if port 80 is taken). The first build takes a few minutes, and the services need about a minute to become healthy (`docker compose ... ps`). Sign in with the admin account from `docker/.env`. Emails land in Mailpit at http://localhost:8025.
+
+To run the services from source instead (for development), follow the steps below.
+
 ### Prerequisites
-Java 21, Docker (for Postgres, Kafka and Mailpit). Maven comes with the repo (`./mvnw`).
+Java 21, Docker (for Postgres, Kafka, Redis and Mailpit). Maven comes with the repo (`./mvnw`).
 
 ### 1. Configure secrets
 ```bash
@@ -188,6 +268,25 @@ Service-to-service endpoints live under `/internal/**` and are never routed by t
 ./mvnw verify
 ```
 146 unit tests (JUnit 5, Mockito, AssertJ) across the gateway and every service. The Gemini client is tested against a small local HTTP server standing in for Gemini (answers, code fences, 429, 500, timeouts, embeddings).
+
+## Deploying
+
+Not deployed yet. The plan is to keep it simple and cheap:
+
+- **Backend:** one Linux server with about 8 GB RAM (for example an Oracle Cloud "Always Free" Arm VM or a small Hetzner VPS) running the same Docker Compose setup. All Java services together use about 4 GB, plus Kafka and the databases.
+- **Frontend:** the same server (the `web` container), or Vercel with `VITE_API_URL` set to the backend's HTTPS address and `PUBLIC_URL` / `CORS_ALLOWED_ORIGINS` set to the Vercel address.
+- **HTTPS:** put Caddy (automatic Let's Encrypt certificates) in front of the `web` container.
+
+Steps on a fresh Ubuntu server:
+```bash
+sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2 git
+git clone https://github.com/aryanghugare/HireStream.git && cd HireStream
+cp docker/.env.example docker/.env && nano docker/.env    # strong DB_PASSWORD, JWT_SECRET, ADMIN_*, GEMINI_API_KEY, MAIL_*
+sudo docker compose -f docker/docker-compose.yml -f docker/docker-compose.app.yml --env-file docker/.env up -d --build
+```
+Open only ports 80/443 in the firewall. The database, Kafka and Redis ports in `docker-compose.yml` are bound to 127.0.0.1, and the services have no published ports.
+
+Platforms that host one small container per app with sleep-on-idle (such as Render's free tier) are a poor fit: there are 11 Spring Boot apps, 7 databases, Kafka and Redis, and each sleeping service would take about a minute to wake up.
 
 ## Known limitations
 
